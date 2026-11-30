@@ -60,12 +60,14 @@ def test_no_draft_dataset():
     assert "draft" not in REGISTRY
 
 
-def test_season_postprocess_is_player_box_dedupe_only():
+def test_season_postprocess_is_dedupe_plus_second_chance():
     # Unlike NBA, MBB's per-game reshapers always emit their full fixed
-    # column set -- no season-union column backfill is needed. The ONLY
-    # season-level pass is the hoopR#23 dual-team dupe-athlete dedupe.
-    assert set(SEASON_POSTPROCESS) == {"player_box"}
-    assert SEASON_POSTPROCESS["player_box"] is reshapers.dedupe_player_box_dual_team
+    # column set -- no season-union column backfill is needed. The season
+    # passes are the hoopR#23 dual-team dupe-athlete dedupe (player_box) and
+    # the second-chance columns (pbp / team_box / player_box, after the dedupe;
+    # test_second_chance.py covers their values).
+    assert set(SEASON_POSTPROCESS) == {"pbp", "team_box", "player_box"}
+    assert SEASON_POSTPROCESS["player_box"] is reshapers.player_box_season_postprocess
 
 
 def test_dedupe_player_box_dual_team():
