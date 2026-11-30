@@ -23,7 +23,9 @@ the wehoop-wnba-data original):
   pbp -> team_box -> player_box -> player_season_stats is a real build-order
   dependency for MBB (same NBA delta; WBB/WNBA have no such ordering
   constraint).
-* **Season-level postprocess: player_box dual-team dedupe only.** Unlike NBA
+* **Season-level postprocess: the second-chance columns (pbp / team_box /
+  player_box, sportsdataverse-py #1412, counted from the season's built pbp)
+  and the player_box dual-team dedupe; no column backfills.** Unlike NBA
   (whose pbp/team_box season unions can lack ``type_abbreviation``/
   ``largest_lead`` when no game in the union happens to carry them), the MBB
   producer's per-game ``helper_mbb_play_by_play``/``helper_mbb_team_box``
@@ -50,6 +52,11 @@ from sportsdataverse.mbb import (
     helper_mbb_player_box,
     helper_mbb_schedule,
     helper_mbb_team_box,
+)
+from sportsdataverse.nba.nba_second_chance import (
+    player_second_chance_box,
+    second_chance_plays,
+    team_second_chance_box,
 )
 
 from mbb_data_build._logging import get_logger
@@ -656,8 +663,144 @@ def dedupe_player_box_dual_team(df: pl.DataFrame) -> pl.DataFrame:
     return df
 
 
-# The only MBB season-level pass: the player_box dual-team dedupe above. No
-# column backfills are needed (see module docstring): the per-game reshapers
-# always emit their full fixed column set, so a season union never comes up
-# short a column the way NBA's pbp/team_box can.
-SEASON_POSTPROCESS: dict = {"player_box": dedupe_player_box_dual_team}
+# --- second-chance columns (sportsdataverse-py #1412) -------------------------
+
+#: The league the second-chance count reads the plays as (``sportsdataverse.nba.nba_second_chance``).
+SC_LEAGUE = "mbb"
+
+#: The play columns ``sportsdataverse.nba.nba_second_chance`` documents as its input. Used only to read
+#: each second-chance function's output schema from a zero-row frame, so a season with no plays still
+#: ships the columns (typed, all null).
+_SC_INPUT_SCHEMA: dict[str, pl.DataType] = {
+    "game_id": pl.Int32,
+    "game_play_number": pl.Int32,
+    "period_number": pl.Int32,
+    "start_period_seconds_remaining": pl.Float64,
+    "team_id": pl.Int32,
+    "type_text": pl.Utf8,
+    "text": pl.Utf8,
+    "shooting_play": pl.Boolean,
+    "scoring_play": pl.Boolean,
+    "home_score": pl.Int32,
+    "away_score": pl.Int32,
+    "home_team_id": pl.Int32,
+    "away_team_id": pl.Int32,
+    "athlete_id_1": pl.Int32,
+    "athlete_id_2": pl.Int32,
+}
+_SC_BOX_KEYS = ("game_id", "team_id")
+_SC_PLAYER_KEYS = ("game_id", "team_id", "athlete_id")
+
+
+def _season_pbp(out: pl.DataFrame, base: str | Path) -> pl.DataFrame | None:
+    """The already-built season pbp parquet under ``base`` for ``out``'s season, or None.
+
+    The daily build runs pbp before team_box / player_box, so the plays the box
+    columns count are the plays of the same run (the tree parquet ``wp_enrich``
+    later publishes, before its WP columns).
+    """
+    if "season" not in out.columns:
+        return None
+    seasons = out.get_column("season").drop_nulls().unique().to_list()
+    if len(seasons) != 1:
+        return None
+    path = Path(base) / "pbp" / "parquet" / f"play_by_play_{int(seasons[0])}.parquet"
+    return pl.read_parquet(path) if path.is_file() else None
+
+
+def _join_second_chance(out: pl.DataFrame, sc: pl.DataFrame, keys: tuple[str, ...]) -> pl.DataFrame:
+    """``out`` with ``sc``'s columns left-joined on ``keys`` (null where a game has no plays)."""
+    new = [c for c in sc.columns if c not in keys]
+    out = out.drop(new, strict=False)  # a rebuilt frame is counted afresh
+    for k in keys:
+        if out.schema[k] != sc.schema[k]:
+            raise TypeError(
+                f"second-chance join key {k}: box {out.schema[k]} != count {sc.schema[k]}"
+            )
+    return out.join(sc, on=list(keys), how="left", maintain_order="left")
+
+
+def pbp_with_second_chance(out: pl.DataFrame) -> pl.DataFrame:
+    """The season pbp plus sdv-py's second-chance play flags (sportsdataverse-py #1412).
+
+    ``possession_number``, ``offense_team_id``, ``chance_number``, ``is_second_chance_possession``,
+    ``is_second_chance_play`` and ``sc_play_pts``, appended after every existing column; rows and their
+    order are unchanged (``wp_enrich`` keeps them and appends the WP columns after).
+    """
+    if out.width <= 1:
+        return out
+    return second_chance_plays(out, league=SC_LEAGUE)
+
+
+def team_box_with_second_chance(out: pl.DataFrame, pbp: pl.DataFrame | None) -> pl.DataFrame:
+    """The season team box plus sdv-py's second-chance team columns, counted from ``pbp``.
+
+    ``sc_poss`` ... ``sc_ppp`` and the ``opp_sc_*`` columns of ``team_second_chance_box``
+    (its ``opp_team_id`` is left out: the box carries the opponent already). Null on a game the plays
+    do not cover; rows and their order are unchanged.
+    """
+    if out.width <= 1 or not set(_SC_BOX_KEYS) <= set(out.columns):
+        return out
+    src = pbp if pbp is not None else pl.DataFrame(schema=_SC_INPUT_SCHEMA)
+    sc = team_second_chance_box(src, league=SC_LEAGUE).drop("opp_team_id")
+    return _join_second_chance(out, sc, _SC_BOX_KEYS)
+
+
+def player_box_with_second_chance(out: pl.DataFrame, pbp: pl.DataFrame | None) -> pl.DataFrame:
+    """The season player box plus sdv-py's second-chance player columns, counted from ``pbp``.
+
+    ``sc_fga`` ... ``sc_fg_pct`` of ``player_second_chance_box`` (the shooter gets the field goals and
+    free throws, the passer the assist). Zero for a boxed player with none in a counted game; null on a
+    game the plays do not cover and on a box row without an athlete id. Rows and their order are unchanged.
+    """
+    if out.width <= 1 or not set(_SC_PLAYER_KEYS) <= set(out.columns):
+        return out
+    src = pbp if pbp is not None else pl.DataFrame(schema=_SC_INPUT_SCHEMA)
+    sc = player_second_chance_box(src, out, league=SC_LEAGUE)
+    return _join_second_chance(out, sc, _SC_PLAYER_KEYS)
+
+
+def second_chance_columns() -> dict[str, tuple[str, ...]]:
+    """The columns each release gains, read from the sdv-py functions' own (empty) output.
+
+    ``{"pbp": ..., "team_box": ..., "player_box": ...}``, in the order they are appended.
+    """
+    empty = pl.DataFrame(schema=_SC_INPUT_SCHEMA)
+    plays = second_chance_plays(empty, league=SC_LEAGUE).columns[len(_SC_INPUT_SCHEMA) :]
+    team = team_second_chance_box(empty, league=SC_LEAGUE).drop("opp_team_id").columns
+    player = player_second_chance_box(empty, league=SC_LEAGUE).columns
+    return {
+        "pbp": tuple(plays),
+        "team_box": tuple(c for c in team if c not in _SC_BOX_KEYS),
+        "player_box": tuple(c for c in player if c not in _SC_PLAYER_KEYS),
+    }
+
+
+def pbp_season_postprocess(out: pl.DataFrame, *, base: str | Path = "mbb") -> pl.DataFrame:
+    """The second-chance play flags (no column backfill: see the module docstring)."""
+    return pbp_with_second_chance(out)
+
+
+def team_box_season_postprocess(out: pl.DataFrame, *, base: str | Path = "mbb") -> pl.DataFrame:
+    """The second-chance team columns, counted from the season's built pbp."""
+    return team_box_with_second_chance(out, _season_pbp(out, base))
+
+
+def player_box_season_postprocess(out: pl.DataFrame, *, base: str | Path = "mbb") -> pl.DataFrame:
+    """The hoopR#23 dual-team dedupe, then the second-chance player columns.
+
+    Counted from the season's built pbp after the dedupe, so a dropped foreign copy gets no row.
+    """
+    return player_box_with_second_chance(dedupe_player_box_dual_team(out), _season_pbp(out, base))
+
+
+# The MBB season-level passes: the player_box dual-team dedupe above, and the
+# second-chance columns on pbp / team_box / player_box. No column backfills are
+# needed (see module docstring): the per-game reshapers always emit their full
+# fixed column set, so a season union never comes up short a column the way
+# NBA's pbp/team_box can. Each pass takes ``(out, *, base)``.
+SEASON_POSTPROCESS: dict = {
+    "pbp": pbp_season_postprocess,
+    "team_box": team_box_season_postprocess,
+    "player_box": player_box_season_postprocess,
+}
