@@ -559,7 +559,7 @@ docs = [
 
 [package.metadata]
 requires-dist = [
-    { name = "polars", specifier = ">=1.0" },
+    { name = "polars", specifier = ">=2.0,<3" },
     { name = "pyarrow", specifier = ">=15.0" },
     { name = "requests", specifier = ">=2.28" },
     { name = "sportsdataverse", git = "https://github.com/sportsdataverse/sportsdataverse-py?rev=5c82945c242a1ac621611c54c7b9aa13e62a6c4a" },

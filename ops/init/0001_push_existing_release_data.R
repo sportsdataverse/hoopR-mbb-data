@@ -41,7 +41,7 @@ rm(sched_g)
 # script would push the tree pbp without its win-probability columns and in the
 # pre-event-order layout over the release. Opt in explicitly with SDV_R_UPLOAD_PBP=1.
 if (!identical(Sys.getenv("SDV_R_UPLOAD_PBP"), "1")) {
-  message("Skipping the pbp upload to espn_mens_college_basketball_pbp (set SDV_R_UPLOAD_PBP=1 to enable)")
+  cli::cli_alert_info("Skipping the pbp upload to espn_mens_college_basketball_pbp (set SDV_R_UPLOAD_PBP=1 to enable)")
   pbp_list <- character(0)
 } else {
   pbp_list <- list.files(path = glue::glue("mbb/pbp/rds/"))
