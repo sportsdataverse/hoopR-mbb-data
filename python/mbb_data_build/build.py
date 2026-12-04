@@ -3,13 +3,14 @@
 Enumerate season game-ids -> read each final.json -> reshape (delegating to
 the sdv-py producer) -> drift-safe union -> write -> (opt) publish.
 
-Fail loudly: a game whose reshape raises fails the whole season
+Fail loudly: a game whose reshape raises, or whose listed payload cannot be read, fails the whole season
 (:class:`SeasonBuildError`, before anything is written or published), and so
 does a season whose games all reshape to nothing. The R tryCatch parity used to
 log the failure and drop the game, so a season shipped with games missing and a
 keyword the locked sdv-py did not know (``TypeError`` on every game) ran green
 as "0 games reshaped; nothing written". A schedule that lists no games at all
-(an off-season date) is an error too unless the caller passes ``allow_empty``.
+(an off-season date) is an error too unless the caller passes ``allow_empty``; a
+schedule that cannot be read at all is always an error.
 
 Build-order note (MBB delta): ``player_season_stats`` reads player_box's
 already-built parquet to backfill athlete identity, so build ``player_box``
@@ -70,9 +71,11 @@ def build_season(
         ``allow_empty``).
 
     Raises:
-        SeasonBuildError: A per-game dataset had a game whose reshape raised, had
-            listed games but reshaped none of them, or (without ``allow_empty``)
-            listed no games. Nothing is written or published.
+        SeasonBuildError: The season schedule could not be read (whatever
+            ``allow_empty`` says); a per-game dataset had a listed game whose
+            payload was absent or unreadable, or whose reshape raised; it listed
+            games but reshaped none of them; or (without ``allow_empty``) the
+            schedule loaded and listed no games. Nothing is written or published.
 
     Example:
         Quick start::
@@ -128,7 +131,13 @@ def build_season(
             time.monotonic() - started,
         )
         return out
-    game_ids = ingest.season_game_ids(season, raw_root=root)
+    game_ids = ingest.listed_game_ids(season, raw_root=root)
+    if game_ids is None:
+        # Absent or unreadable (a 429/5xx past the retries) is not an off-season date:
+        # allow_empty never excuses it, or the daily would run green on yesterday's tree.
+        raise SeasonBuildError(
+            f"{dataset} {season}: the season schedule could not be read from {root}; nothing built"
+        )
     if not game_ids:
         if not allow_empty:
             raise SeasonBuildError(
@@ -151,7 +160,7 @@ def build_season(
     )
     reshape = reshapers.RESHAPERS[spec.reshaper]
     frames: list[pl.DataFrame] = []
-    missing = 0
+    missing: list[int] = []
     failed: list[tuple[int, str]] = []
 
     def _read_reshape(gid: int):
@@ -173,7 +182,7 @@ def build_season(
         ingest.parallel_map(_read_reshape, game_ids), start=1
     ):
         if status == "missing":
-            missing += 1
+            missing.append(gid)
         elif status == "failed":
             failed.append((gid, err))
         elif frame is not None:
@@ -181,18 +190,25 @@ def build_season(
         if n % _PROGRESS_EVERY == 0:
             log.info("%s %s: %d/%d games collected", dataset, season, n, len(game_ids))
     if missing:
-        log.warning(
-            "%s %s: %d/%d games had no readable payload",
+        # A game the schedule lists (game_json) whose payload is absent, truncated or
+        # past the HTTP retries: the season would ship without it, so it fails too.
+        shown = ", ".join(str(g) for g in missing[:_SHOW_FAILED])
+        more = f" and {len(missing) - _SHOW_FAILED} more" if len(missing) > _SHOW_FAILED else ""
+        failed.extend((g, "payload absent or unreadable") for g in missing)
+        log.error(
+            "%s %s: %d/%d listed games had no readable payload: %s%s",
             dataset,
             season,
-            missing,
+            len(missing),
             len(game_ids),
+            shown,
+            more,
         )
     if failed:
         shown = ", ".join(f"{g} ({e})" for g, e in failed[:_SHOW_FAILED])
         more = f" and {len(failed) - _SHOW_FAILED} more" if len(failed) > _SHOW_FAILED else ""
         raise SeasonBuildError(
-            f"{dataset} {season}: {len(failed)}/{len(game_ids)} games failed to reshape; "
+            f"{dataset} {season}: {len(failed)}/{len(game_ids)} games failed (reshape error or unreadable payload); "
             f"nothing written: {shown}{more}"
         )
     if not frames:

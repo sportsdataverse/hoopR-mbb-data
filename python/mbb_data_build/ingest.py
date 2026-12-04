@@ -106,13 +106,23 @@ def _read_season_schedule(season: int, root: Path | str) -> pl.DataFrame | None:
     return pl.read_parquet(io.BytesIO(body))
 
 
-def season_game_ids(season: int, *, raw_root: str | Path | None = None) -> list[int]:
-    """Game ids for ``season`` that have a final.json (R: ``game_json == TRUE``)."""
+def listed_game_ids(season: int, *, raw_root: str | Path | None = None) -> list[int] | None:
+    """Game ids for ``season`` that have a final.json, or ``None`` if the schedule could not be read.
+
+    ``None`` (the schedule file is absent, or the HTTP fetch failed) is distinct from
+    ``[]`` (the schedule loaded and lists no ``game_json`` game, an off-season date):
+    the build fails the first and only excuses the second under ``allow_empty``.
+    """
     df = _read_season_schedule(season, _resolve_root(raw_root))
     if df is None:
-        return []
+        return None
     df = df.filter(pl.col("game_json") == True)  # noqa: E712
     return df.get_column("game_id").cast(pl.Int64).to_list()
+
+
+def season_game_ids(season: int, *, raw_root: str | Path | None = None) -> list[int]:
+    """Game ids for ``season`` that have a final.json (R: ``game_json == TRUE``); ``[]`` if unreadable."""
+    return listed_game_ids(season, raw_root=raw_root) or []
 
 
 def season_completed_game_ids(season: int, *, raw_root: str | Path | None = None) -> list[str]:

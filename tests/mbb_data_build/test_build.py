@@ -113,7 +113,7 @@ def test_cli_allow_empty_reaches_the_build(tmp_path, monkeypatch):
 
     def fake(dataset, season, **kw):
         seen.update(kw)
-        return pl.DataFrame()
+        return pl.DataFrame({"x": [1]})
 
     monkeypatch.setattr(cli, "build_season", fake)
     assert cli.main(["--dataset", "pbp", "-s", "2024", "-e", "2024", "--allow-empty"]) == 0
@@ -127,3 +127,96 @@ def test_the_daily_processor_passes_allow_empty():
         Path(__file__).resolve().parents[2] / "scripts" / "daily_mbb_data_processor.sh"
     ).read_text()
     assert '--raw-root "$RAW_ROOT" --allow-empty $pub' in script
+
+
+def test_an_absent_schedule_fails_even_with_allow_empty(tmp_path):
+    (tmp_path / "mbb").mkdir()  # a raw root with no schedule for the season
+    with pytest.raises(SeasonBuildError, match="schedule could not be read"):
+        build_season("pbp", SEASON, base=tmp_path / "out", raw_root=tmp_path, allow_empty=True)
+    assert not (tmp_path / "out").exists()
+
+
+def test_an_unreadable_http_schedule_fails_even_with_allow_empty(tmp_path, monkeypatch):
+    """A 429/5xx past the retries is not an off-season date."""
+    from mbb_data_build import ingest
+
+    monkeypatch.setattr(ingest, "_http_get_bytes", lambda url: None)
+    with pytest.raises(SeasonBuildError, match="schedule could not be read"):
+        build_season(
+            "pbp",
+            SEASON,
+            base=tmp_path / "out",
+            raw_root="https://example.invalid",
+            allow_empty=True,
+        )
+    assert not (tmp_path / "out").exists()
+
+
+def test_a_listed_game_without_a_readable_payload_fails_the_season(raw, tmp_path):
+    final = raw / "mbb" / "json" / "final" / f"{GAME + 1}.json"
+    final.write_text('{"truncated": ', encoding="utf-8")  # a cut-off download
+    with pytest.raises(
+        SeasonBuildError, match=r"1/2 games failed.*401581764 \(payload absent or unreadable\)"
+    ):
+        build_season("pbp", SEASON, base=tmp_path / "out", raw_root=raw, allow_empty=True)
+    assert not (tmp_path / "out").exists()
+
+
+def test_cli_range_runs_on_past_any_failure_and_still_checks_the_release(monkeypatch):
+    """A write/publish error fails its season only; the release check runs; the exit is the failure."""
+    built, checked = [], []
+
+    def fake(dataset, season, **kw):
+        built.append(season)
+        if season == 2024:
+            raise OSError("disk full")
+        if season == 2025:
+            raise SeasonBuildError("1/2 games failed")
+        return pl.DataFrame({"x": [1]})
+
+    def gap(spec):
+        checked.append(spec)
+        raise cli.publish.SeasonGapError("release has a hole at 2024")
+
+    monkeypatch.setattr(cli, "build_season", fake)
+    monkeypatch.setattr(cli.publish, "check_release_contiguous", gap)
+    rc = cli.main(["--dataset", "pbp", "-s", "2023", "-e", "2026", "--publish"])
+    assert built == [2023, 2024, 2025, 2026]
+    assert len(checked) == 1
+    assert rc == cli.BUILD_FAILED_RC
+
+
+def test_cli_gap_alone_is_gap_rc(monkeypatch):
+    def gap(spec):
+        raise cli.publish.SeasonGapError("hole")
+
+    monkeypatch.setattr(cli, "build_season", lambda dataset, season, **kw: pl.DataFrame({"x": [1]}))
+    monkeypatch.setattr(cli.publish, "check_release_contiguous", gap)
+    assert cli.main(["--dataset", "pbp", "-s", "2025", "-e", "2025", "--publish"]) == cli.GAP_RC
+
+
+def test_cli_a_range_that_built_nothing_is_nothing_built_rc(monkeypatch):
+    """An allowed-empty season wrote nothing: the tree keeps the previous run's file, so the
+    daily must be told (rc 4) and keep wp_enrich / shots off it, without going red."""
+    monkeypatch.setattr(cli, "build_season", lambda dataset, season, **kw: pl.DataFrame())
+    assert (
+        cli.main(["--dataset", "pbp", "-s", "2025", "-e", "2025", "--allow-empty"])
+        == cli.NOTHING_BUILT_RC
+        == 4
+    )
+
+
+def test_cli_one_built_season_is_success(monkeypatch):
+    frames = {2024: pl.DataFrame(), 2025: pl.DataFrame({"x": [1]})}
+    monkeypatch.setattr(cli, "build_season", lambda dataset, season, **kw: frames[season])
+    assert cli.main(["--dataset", "pbp", "-s", "2024", "-e", "2025", "--allow-empty"]) == 0
+
+
+def test_cli_a_gap_with_nothing_built_fails(monkeypatch):
+    def gap(spec):
+        raise cli.publish.SeasonGapError("hole")
+
+    monkeypatch.setattr(cli, "build_season", lambda dataset, season, **kw: pl.DataFrame())
+    monkeypatch.setattr(cli.publish, "check_release_contiguous", gap)
+    rc = cli.main(["--dataset", "shots", "-s", "2025", "-e", "2025", "--publish", "--allow-empty"])
+    assert rc == cli.BUILD_FAILED_RC
