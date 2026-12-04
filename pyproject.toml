@@ -28,8 +28,13 @@ docs = [
 # The helper_mbb_* producers + build_mbb_player_identity_lookup (re-exported
 # from build_nba_player_identity_lookup) landed on sdv-py main via PR #256
 # (squash f4d6523b).
+#
+# Pinned to an exact commit (not `branch = "main"`) for the basketball pbp
+# event-order republish: the published order was diffed at 5c82945c (sdv-py
+# #1482 order_repairs, #1493 the WP compile following order_index), and a later
+# commit needs a re-diff before it may publish. Move the pin deliberately.
 [tool.uv.sources]
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", branch = "main" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "5c82945c242a1ac621611c54c7b9aa13e62a6c4a" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
