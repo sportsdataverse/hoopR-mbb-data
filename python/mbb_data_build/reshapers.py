@@ -769,20 +769,35 @@ def _join_second_chance(out: pl.DataFrame, sc: pl.DataFrame, keys: tuple[str, ..
 _SC_GPN = "__sc_game_play_number"
 
 
+def _counts_in_event_order(pbp: pl.DataFrame | None) -> bool:
+    """True when the second-chance count should follow ``order_index``: the switch is on and the plays carry it.
+
+    Both, not either: with ``SDV_PBP_EVENT_ORDER`` off a pbp that still carries ``order_index`` (a tree
+    file left by an earlier switch-on run) is counted in today's array order, so the published counts
+    always follow the switch.
+    """
+    return pbp is not None and "order_index" in pbp.columns and event_order_enabled()
+
+
 def _plays_in_event_order(pbp: pl.DataFrame) -> pl.DataFrame:
     """``pbp`` with ``game_play_number`` replaced by its event order, for the second-chance count only.
 
     sdv-py's second-chance functions read each game in ``game_play_number`` order (ESPN's array
     position). A pbp built with ``SDV_PBP_EVENT_ORDER`` carries ``order_index`` (the repaired event
     order, sdv-py #1482: an and-one free throw after its basket, a putback rebound before it), so the
-    count must follow that instead, or a putback is read after its own shot. A game without an
-    ``order_index`` keeps ``game_play_number``; a frame without the column is returned unchanged
-    (today's output).
+    count must follow that instead, or a putback is read after its own shot. The rule is sdv-py's
+    ``_sort_in_play_order`` (#1493), per game: a game whose every row carries a distinct
+    ``order_index`` is counted in that order, any other game (a partial or duplicated index) keeps
+    ``game_play_number``. Returned unchanged unless :func:`_counts_in_event_order`.
     """
-    if "order_index" not in pbp.columns:
+    if not _counts_in_event_order(pbp):
         return pbp
+    idx = pl.col("order_index").cast(pl.Int64, strict=False)
+    usable = ((idx.null_count() == 0) & (idx.n_unique() == pl.len())).over("game_id")
     return pbp.with_columns(
-        pl.coalesce(pl.col("order_index"), pl.col("game_play_number").cast(pl.Int64))
+        pl.when(usable)
+        .then(idx)
+        .otherwise(pl.col("game_play_number").cast(pl.Int64))
         .cast(pbp.schema["game_play_number"])
         .alias("game_play_number")
     )
@@ -797,7 +812,7 @@ def pbp_with_second_chance(out: pl.DataFrame) -> pl.DataFrame:
     """
     if out.width <= 1:
         return out
-    if "order_index" in out.columns:
+    if _counts_in_event_order(out):
         # count in the event order, then put ESPN's game_play_number back (it is not rewritten)
         keep = out.with_columns(pl.col("game_play_number").alias(_SC_GPN))
         flagged = second_chance_plays(_plays_in_event_order(keep), league=SC_LEAGUE)

@@ -20,6 +20,8 @@ from mbb_data_build.reshapers import (
     EVENT_ORDER_ENV,
     pbp_reshaper,
     pbp_with_second_chance,
+    player_box_reshaper,
+    player_box_with_second_chance,
     team_box_with_second_chance,
 )
 
@@ -120,7 +122,9 @@ def test_second_chance_counts_the_putback_in_event_order(order_on):
         {"game_id": pbp.schema["game_id"], "team_id": pbp.schema["team_id"]}
     )
     team = team_box_with_second_chance(box, flagged)
-    assert dict(team.select("team_id", "sc_pts").iter_rows()) == {2449: 22, 2711: 12}
+    # every box row once, in its input order (a dict would hide a duplicated team row)
+    assert team.height == box.height
+    assert team.select("team_id", "sc_pts").rows() == [(2449, 22), (2711, 12)]
 
 
 def test_second_chance_off_is_todays_array_order_count(order_off):
@@ -128,3 +132,51 @@ def test_second_chance_off_is_todays_array_order_count(order_off):
     flagged = pbp_with_second_chance(pbp)
     pts = dict(flagged.group_by("offense_team_id").agg(pl.col("sc_play_pts").sum()).iter_rows())
     assert pts == {2449: 20, 2711: 12}
+
+
+def _sc_pts(flagged: pl.DataFrame) -> dict:
+    return dict(flagged.group_by("offense_team_id").agg(pl.col("sc_play_pts").sum()).iter_rows())
+
+
+def test_player_box_counts_the_putback_in_event_order(order_on, monkeypatch):
+    """The putback scorer (4897274) gets the second-chance make once the rebound precedes it."""
+    final = _final()
+    pbp = pbp_reshaper(final, season=2024, game_id=GAME)
+    box = player_box_reshaper(final, season=2024, game_id=GAME)
+    on = player_box_with_second_chance(box, pbp)
+    assert on.height == box.height
+    assert on["athlete_id"].to_list() == box["athlete_id"].to_list()  # rows and order unchanged
+    monkeypatch.delenv(EVENT_ORDER_ENV)
+    off = player_box_with_second_chance(box, pbp)
+    pts = {"on": on, "off": off}
+    got = {
+        k: v.filter(pl.col("athlete_id") == 4897274).select("team_id", "sc_pts").rows()
+        for k, v in pts.items()
+    }
+    assert got == {"on": [(2449, 2)], "off": [(2449, 0)]}
+    # nobody else moves
+    others = [
+        v.filter(pl.col("athlete_id") != 4897274).select("athlete_id", "sc_pts") for v in (on, off)
+    ]
+    assert others[0].equals(others[1])
+
+
+def test_switch_off_counts_a_leftover_order_index_in_array_order(order_on, monkeypatch):
+    """A tree pbp built with the switch on, read after it is turned off: today's array-order count."""
+    pbp = pbp_reshaper(_final(), season=2024, game_id=GAME)
+    monkeypatch.delenv(EVENT_ORDER_ENV)
+    assert "order_index" in pbp.columns
+    assert _sc_pts(pbp_with_second_chance(pbp)) == {2449: 20, 2711: 12}
+
+
+@pytest.mark.parametrize("broken", ["null", "duplicate"])
+def test_a_game_with_an_unusable_order_index_keeps_array_order(order_on, broken):
+    """sdv-py's per-game rule (#1493): a partial or duplicated index cannot order its game."""
+    pbp = pbp_reshaper(_final(), season=2024, game_id=GAME)
+    bad = (
+        pl.when(pl.int_range(pl.len()) == 0)
+        .then(None if broken == "null" else 1)
+        .otherwise(pl.col("order_index"))
+    )
+    pbp = pbp.with_columns(bad.cast(pbp.schema["order_index"]).alias("order_index"))
+    assert _sc_pts(pbp_with_second_chance(pbp)) == {2449: 20, 2711: 12}
