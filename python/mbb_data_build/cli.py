@@ -6,7 +6,7 @@ import argparse
 
 from mbb_data_build import publish
 from mbb_data_build._logging import get_logger
-from mbb_data_build.build import build_season
+from mbb_data_build.build import SeasonBuildError, build_season
 from mbb_data_build.config import REGISTRY
 
 log = get_logger()
@@ -16,6 +16,9 @@ log = get_logger()
 # daily processor keys on it: the season still fails, but its tree files are
 # fresh, so wp_enrich may read them.
 GAP_RC = 3
+# Exit code for a season build that failed loudly (a failed game, or nothing built):
+# nothing was written or published for that season.
+BUILD_FAILED_RC = 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -33,17 +36,35 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="skip the release season-contiguity check after --publish (a backfill filling a hole season by season)",
     )
+    p.add_argument(
+        "--allow-empty",
+        action="store_true",
+        help=(
+            "a season whose schedule lists no games (an off-season date) is not an error; "
+            "a failed game or a season whose listed games reshape to nothing always is"
+        ),
+    )
     a = p.parse_args(argv)
+    failed: list[int] = []
     for season in range(a.start, a.end + 1):
-        df = build_season(
-            a.dataset,
-            season,
-            base=a.base,
-            raw_root=a.raw_root,
-            publish_release=a.publish,
-            dry_run=a.dry_run,
-        )
+        try:
+            df = build_season(
+                a.dataset,
+                season,
+                base=a.base,
+                raw_root=a.raw_root,
+                publish_release=a.publish,
+                dry_run=a.dry_run,
+                allow_empty=a.allow_empty,
+            )
+        except SeasonBuildError as exc:
+            log.error("%s", exc)
+            failed.append(season)
+            continue
         log.info("%s %s: season complete -- %d rows", a.dataset, season, df.height)
+    if failed:
+        log.error("%s: season(s) %s FAILED; nothing written for them", a.dataset, failed)
+        return BUILD_FAILED_RC
     if a.publish and not a.allow_gaps:
         try:
             publish.check_release_contiguous(REGISTRY[a.dataset])

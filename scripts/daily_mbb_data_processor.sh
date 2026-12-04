@@ -171,9 +171,12 @@ do
             # Run inside python/ so the flat mbb_data_build package is importable
             # (it is not pip-installed; found via CWD/pythonpath). --base ../mbb
             # writes into the repo-root mbb/ tree.
+            # --allow-empty: a daily run on a date whose schedule lists no games yet
+            # (late October) is not a failure. A failed game, or listed games that
+            # reshape to nothing, still exits non-zero (mbb_data_build.build).
             # shellcheck disable=SC2086
             ( cd python && uv run python -m mbb_data_build \
-                --dataset "$ds" -s "$i" -e "$i" --base ../mbb --raw-root "$RAW_ROOT" $pub ) || {
+                --dataset "$ds" -s "$i" -e "$i" --base ../mbb --raw-root "$RAW_ROOT" --allow-empty $pub ) || {
                 rc=$?
                 echo "::warning ::mbb_data_build $ds for season $i exited with code $rc"
                 SEASON_RC=$rc
