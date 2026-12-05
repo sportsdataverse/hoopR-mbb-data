@@ -5,7 +5,7 @@ description = "Python producer for the ESPN MBB release datasets (parity port of
 requires-python = ">=3.11"
 dependencies = [
     "sportsdataverse>=0.0.71",
-    "polars>=1.0",
+    "polars>=2.0,<3",
     "pyarrow>=15.0",
     "requests>=2.28",
     "tqdm>=4.66",
@@ -28,8 +28,13 @@ docs = [
 # The helper_mbb_* producers + build_mbb_player_identity_lookup (re-exported
 # from build_nba_player_identity_lookup) landed on sdv-py main via PR #256
 # (squash f4d6523b).
+#
+# Pinned to an exact commit (not `branch = "main"`) for the basketball pbp
+# event-order republish: the published order was diffed at 5c82945c (sdv-py
+# #1482 order_repairs, #1493 the WP compile following order_index), then re-pinned to 0373295 (sdv-py #1498), and a later
+# commit needs a re-diff before it may publish. Move the pin deliberately.
 [tool.uv.sources]
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", branch = "main" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "0373295986b39414d31436ec99b2c3c3bbc3b633" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -44,6 +44,7 @@ the wehoop-wnba-data original):
 
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import polars as pl
@@ -95,8 +96,25 @@ def _game_athlete_names(final: dict) -> pl.DataFrame:
     )
 
 
+#: Environment switch for the basketball pbp event-order republish. Off (unset) keeps today's
+#: output; ``1`` turns on sdv-py's ESPN order repairs at the pbp call site.
+EVENT_ORDER_ENV = "SDV_PBP_EVENT_ORDER"
+
+
+def event_order_enabled() -> bool:
+    """True when ``SDV_PBP_EVENT_ORDER`` is ``1`` / ``true`` / ``yes`` (case-insensitive); off otherwise."""
+    return os.environ.get(EVENT_ORDER_ENV, "").strip().lower() in {"1", "true", "yes"}
+
+
 def pbp_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame:
-    pbp = helper_mbb_play_by_play(final)
+    # order_repairs (sdv-py #1482), behind SDV_PBP_EVENT_ORDER: R1/R2 event-order repairs on
+    # rebuilt-score games, plus the order_index / order_source / order_repair columns. The rows come
+    # back in the repaired order; game_play_number stays ESPN's array position. wp_enrich publishes
+    # this order (sdv-py #1493). Unset, the call is exactly today's.
+    if event_order_enabled():
+        pbp = helper_mbb_play_by_play(final, order_repairs=True)
+    else:
+        pbp = helper_mbb_play_by_play(final)
     if pbp.is_empty():
         return pbp
     lookup = _game_athlete_names(final)
@@ -112,6 +130,8 @@ def pbp_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame:
                 ),
                 on=idc,
                 how="left",
+                # keep the repaired play order: a left join does not promise it otherwise
+                maintain_order="left",
             )
         else:
             pbp = pbp.with_columns(pl.lit(None, dtype=pl.Utf8).alias(nmc))
@@ -745,6 +765,48 @@ def _join_second_chance(out: pl.DataFrame, sc: pl.DataFrame, keys: tuple[str, ..
     return out.join(sc, on=list(keys), how="left", validate="m:1", maintain_order="left")
 
 
+#: a scratch column (a name no pbp carries) holding ESPN's game_play_number while the count runs
+_SC_GPN = "__sc_game_play_number"
+
+
+def _counts_in_event_order(pbp: pl.DataFrame | None) -> bool:
+    """True when the second-chance count should follow ``order_index``: the switch is on and the plays carry it.
+
+    Both, not either: with ``SDV_PBP_EVENT_ORDER`` off a pbp that still carries ``order_index`` (a tree
+    file left by an earlier switch-on run) is counted in today's array order, so the published counts
+    always follow the switch.
+    """
+    return pbp is not None and "order_index" in pbp.columns and event_order_enabled()
+
+
+def _plays_in_event_order(pbp: pl.DataFrame) -> pl.DataFrame:
+    """``pbp`` with ``game_play_number`` replaced by its event order, for the second-chance count only.
+
+    sdv-py's second-chance functions read each game in ``game_play_number`` order (ESPN's array
+    position). A pbp built with ``SDV_PBP_EVENT_ORDER`` carries ``order_index`` (the repaired event
+    order, sdv-py #1482: an and-one free throw after its basket, a putback rebound before it), so the
+    count must follow that instead, or a putback is read after its own shot. The rule is sdv-py's
+    ``_sort_in_play_order`` (#1493), per game: a game whose every row carries a distinct
+    ``order_index`` is counted in that order, any other game (a partial or duplicated index) keeps
+    ``game_play_number``. Returned unchanged unless :func:`_counts_in_event_order`.
+    """
+    if not _counts_in_event_order(pbp):
+        return pbp
+    raw_idx = pl.col("order_index")
+    if pbp.schema["order_index"] in (pl.Categorical, pl.String) or isinstance(pbp.schema["order_index"], pl.Enum):
+        # a Categorical/Enum index casts by its category code, not its text: go through String first
+        raw_idx = raw_idx.cast(pl.String)
+    idx = raw_idx.cast(pl.Int64, strict=False)
+    usable = ((idx.null_count() == 0) & (idx.n_unique() == pl.len())).over("game_id")
+    return pbp.with_columns(
+        pl.when(usable)
+        .then(idx)
+        .otherwise(pl.col("game_play_number").cast(pl.Int64))
+        .cast(pbp.schema["game_play_number"])
+        .alias("game_play_number")
+    )
+
+
 def pbp_with_second_chance(out: pl.DataFrame) -> pl.DataFrame:
     """The season pbp plus sdv-py's second-chance play flags (sportsdataverse-py #1412).
 
@@ -754,7 +816,13 @@ def pbp_with_second_chance(out: pl.DataFrame) -> pl.DataFrame:
     """
     if out.width <= 1:
         return out
-    flagged = second_chance_plays(out, league=SC_LEAGUE)
+    if _counts_in_event_order(out):
+        # count in the event order, then put ESPN's game_play_number back (it is not rewritten)
+        keep = out.with_columns(pl.col("game_play_number").alias(_SC_GPN))
+        flagged = second_chance_plays(_plays_in_event_order(keep), league=SC_LEAGUE)
+        flagged = flagged.with_columns(pl.col(_SC_GPN).alias("game_play_number")).drop(_SC_GPN)
+    else:
+        flagged = second_chance_plays(out, league=SC_LEAGUE)
     # one dtype per id within the file: the offense id follows the frame's team_id (lossless)
     return flagged.with_columns(pl.col("offense_team_id").cast(out.schema["team_id"]))
 
@@ -768,7 +836,7 @@ def team_box_with_second_chance(out: pl.DataFrame, pbp: pl.DataFrame | None) -> 
     """
     if out.width <= 1 or not set(_SC_BOX_KEYS) <= set(out.columns):
         return out
-    src = pbp if pbp is not None else pl.DataFrame(schema=_SC_INPUT_SCHEMA)
+    src = _plays_in_event_order(pbp) if pbp is not None else pl.DataFrame(schema=_SC_INPUT_SCHEMA)
     sc = team_second_chance_box(src, league=SC_LEAGUE).drop("opp_team_id")
     return _join_second_chance(out, sc, _SC_BOX_KEYS)
 
@@ -788,7 +856,7 @@ def player_box_with_second_chance(out: pl.DataFrame, pbp: pl.DataFrame | None) -
             "the built pbp has no athlete_id_1 / athlete_id_2: player second-chance columns ship null"
         )
         pbp = None
-    src = pbp if pbp is not None else pl.DataFrame(schema=_SC_INPUT_SCHEMA)
+    src = _plays_in_event_order(pbp) if pbp is not None else pl.DataFrame(schema=_SC_INPUT_SCHEMA)
     sc = player_second_chance_box(src, out, league=SC_LEAGUE)
     return _join_second_chance(out, sc, _SC_PLAYER_KEYS)
 

@@ -1,9 +1,16 @@
 """Per-season build driver -- polars port of the R ``mbb_<dataset>_games(y)`` loop.
 
 Enumerate season game-ids -> read each final.json -> reshape (delegating to
-the sdv-py producer) -> drift-safe union -> write -> (opt) publish. Per-game
-failures are swallowed (R tryCatch parity) so one bad payload can't sink the
-season.
+the sdv-py producer) -> drift-safe union -> write -> (opt) publish.
+
+Fail loudly: a game whose reshape raises, or whose listed payload cannot be read, fails the whole season
+(:class:`SeasonBuildError`, before anything is written or published), and so
+does a season whose games all reshape to nothing. The R tryCatch parity used to
+log the failure and drop the game, so a season shipped with games missing and a
+keyword the locked sdv-py did not know (``TypeError`` on every game) ran green
+as "0 games reshaped; nothing written". A schedule that lists no games at all
+(an off-season date) is an error too unless the caller passes ``allow_empty``; a
+schedule that cannot be read at all is always an error.
 
 Build-order note (MBB delta): ``player_season_stats`` reads player_box's
 already-built parquet to backfill athlete identity, so build ``player_box``
@@ -26,6 +33,13 @@ log = get_logger()
 # Non-TTY runs (CI) get a heartbeat line every N games instead of a tqdm bar.
 _PROGRESS_EVERY = 250
 
+#: How many failed game ids the error message names before it summarises.
+_SHOW_FAILED = 10
+
+
+class SeasonBuildError(RuntimeError):
+    """A per-game season build that must not be written: a game failed, or nothing was built."""
+
 
 def build_season(
     dataset: str,
@@ -35,6 +49,8 @@ def build_season(
     raw_root: str | Path | None = None,
     publish_release: bool = False,
     dry_run: bool = False,
+    allow_empty: bool = False,
+    skip_games: frozenset[int] | set[int] = frozenset(),
 ) -> pl.DataFrame:
     """Build one dataset/season from the raw checkout: reshape, union, write, (opt) publish.
 
@@ -45,9 +61,25 @@ def build_season(
         raw_root: Sibling ``hoopR-mbb-raw`` checkout root (arg > ``HOOPR_MBB_RAW_ROOT`` env).
         publish_release: If True, upload the written files via ``publish.publish_dataset``.
         dry_run: If True, run the publish step in dry-run mode (no ``gh`` calls).
+        allow_empty: If True, a per-game dataset whose season schedule lists no
+            games (an off-season date) returns an empty frame instead of raising,
+            unless games scheduled more than 36 h ago still have no payload (the
+            raw scraper is behind). It never excuses a failed game, a season whose
+            listed games all reshape to nothing, or a season-level builder with 0 rows.
+        skip_games: Game ids to let through when their payload is absent, unreadable or
+            fails to reshape (default none; each one is logged). A per-game opt-in for a
+            permanently bad payload.
 
     Returns:
-        pl.DataFrame: The built season frame, or an empty frame if no games qualified.
+        pl.DataFrame: The built season frame, or an empty frame (season-level
+        a per-game dataset with no listed games under ``allow_empty``).
+
+    Raises:
+        SeasonBuildError: The season schedule could not be read (whatever
+            ``allow_empty`` says); a per-game dataset had a listed game whose
+            payload was absent or unreadable, or whose reshape raised; it listed
+            games but reshaped none of them; or (without ``allow_empty``) the
+            schedule loaded and listed no games. Nothing is written or published.
 
     Example:
         Quick start::
@@ -83,12 +115,11 @@ def build_season(
         )
         out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
         if out.height == 0:
-            log.warning(
-                "%s %s: season-level build produced 0 rows; nothing written",
-                dataset,
-                season,
+            # Unlike a per-game season whose schedule lists no game yet (an off-season date), a
+            # season-level builder with 0 rows cannot be told from a failed raw read: a failure.
+            raise SeasonBuildError(
+                f"{dataset} {season}: the season-level build produced 0 rows; nothing written"
             )
-            return out
         io.write_dataset(out, spec, season, base=base)
         if publish_release or dry_run:
             publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
@@ -103,10 +134,30 @@ def build_season(
             time.monotonic() - started,
         )
         return out
-    game_ids = ingest.season_game_ids(season, raw_root=root)
+    game_ids = ingest.listed_game_ids(season, raw_root=root)
+    if game_ids is None:
+        # Absent or unreadable (a 429/5xx past the retries) is not an off-season date:
+        # allow_empty never excuses it, or the daily would run green on yesterday's tree.
+        raise SeasonBuildError(
+            f"{dataset} {season}: the season schedule could not be read from {root}; nothing built"
+        )
     if not game_ids:
+        if not allow_empty:
+            raise SeasonBuildError(
+                f"{dataset} {season}: no game_json games in the season schedule; nothing built "
+                "(pass --allow-empty for an off-season date)"
+            )
+        late = ingest.started_unlisted_games(season, raw_root=root)
+        if late:
+            # Mid-season, games that started long ago and still have no payload: the raw scraper
+            # is behind (or down), which reads as an empty day only if it is excused.
+            raise SeasonBuildError(
+                f"{dataset} {season}: the schedule lists no game_json game but {len(late)} scheduled games "
+                f"started more than {ingest.STARTED_GRACE_HOURS:g} h ago (e.g. {late[:5]}); the raw scraper "
+                "looks behind, so this is not an off-season date; nothing built"
+            )
         log.warning(
-            "%s %s: no game_json games in the season schedule; nothing built",
+            "%s %s: NOTHING_BUILT: the schedule loaded and lists 0 game_json games; nothing built",
             dataset,
             season,
         )
@@ -121,52 +172,74 @@ def build_season(
     )
     reshape = reshapers.RESHAPERS[spec.reshaper]
     frames: list[pl.DataFrame] = []
-    missing = 0
-    failed = 0
+    missing: list[int] = []
+    failed: list[tuple[int, str]] = []
 
     def _read_reshape(gid: int):
-        final = ingest.read_final(gid, raw_root=root)
+        res = _read_reshape_strict(gid)
+        if res[0] != "ok" and gid in skip_games:
+            # Explicit, logged opt-in (--skip-games / HOOPR_MBB_SKIP_GAMES): never the default.
+            log.warning("%s %s: SKIPPING game %s by opt-in (%s)", dataset, season, gid, res[3] or res[0])
+            return ("ok", None, gid, None)
+        return res
+
+    def _read_reshape_strict(gid: int):
+        try:
+            final = ingest.read_final(gid, raw_root=root)
+        except ingest.RawFetchError as e:  # a failed read, not an absent file
+            log.error("%s %s: read failed for game %s: %s", dataset, season, gid, e)
+            return ("failed", None, gid, f"read failed: {e}")
         if final is None:
-            return ("missing", None)
+            return ("missing", None, gid, None)
         try:
             frame = reshape(final, season=season, game_id=gid)
-        except Exception as e:  # R tryCatch(...) -> NULL parity
-            log.warning("%s %s: reshape failed for game %s: %s", dataset, season, gid, e)
-            return ("failed", None)
-        return ("ok", frame if (frame is not None and frame.height) else None)
+        except Exception as e:  # noqa: BLE001 - collected, then the season fails below
+            log.error("%s %s: reshape failed for game %s: %r", dataset, season, gid, e)
+            return ("failed", None, gid, repr(e))
+        return ("ok", frame if (frame is not None and frame.height) else None, gid, None)
 
     # Fan the per-game reads+reshapes out over a thread pool -- the reads are
     # I/O-bound (HTTP in CI), so this is the difference between a minutes-long
     # and a tens-of-minutes-long season. Results come back in game_ids order,
     # so the concat + stable sort below stay byte-identical to the serial build.
-    for n, (status, frame) in enumerate(ingest.parallel_map(_read_reshape, game_ids), start=1):
+    for n, (status, frame, gid, err) in enumerate(
+        ingest.parallel_map(_read_reshape, game_ids), start=1
+    ):
         if status == "missing":
-            missing += 1
+            missing.append(gid)
         elif status == "failed":
-            failed += 1
+            failed.append((gid, err))
         elif frame is not None:
             frames.append(frame)
         if n % _PROGRESS_EVERY == 0:
             log.info("%s %s: %d/%d games collected", dataset, season, n, len(game_ids))
     if missing:
-        log.warning(
-            "%s %s: %d/%d games had no readable payload",
+        # A game the schedule lists (game_json) whose payload is absent, truncated or
+        # past the HTTP retries: the season would ship without it, so it fails too.
+        shown = ", ".join(str(g) for g in missing[:_SHOW_FAILED])
+        more = f" and {len(missing) - _SHOW_FAILED} more" if len(missing) > _SHOW_FAILED else ""
+        failed.extend((g, "payload absent or unreadable") for g in missing)
+        log.error(
+            "%s %s: %d/%d listed games had no readable payload: %s%s",
             dataset,
             season,
-            missing,
+            len(missing),
             len(game_ids),
+            shown,
+            more,
         )
     if failed:
-        log.warning(
-            "%s %s: %d/%d games failed to reshape",
-            dataset,
-            season,
-            failed,
-            len(game_ids),
+        shown = ", ".join(f"{g} ({e})" for g, e in failed[:_SHOW_FAILED])
+        more = f" and {len(failed) - _SHOW_FAILED} more" if len(failed) > _SHOW_FAILED else ""
+        raise SeasonBuildError(
+            f"{dataset} {season}: {len(failed)}/{len(game_ids)} games failed (reshape error or unreadable payload); "
+            f"nothing written: {shown}{more}"
         )
     if not frames:
-        log.warning("%s %s: 0 games reshaped; nothing written", dataset, season)
-        return pl.DataFrame()
+        raise SeasonBuildError(
+            f"{dataset} {season}: 0 of {len(game_ids)} listed games reshaped to any rows; "
+            "nothing written"
+        )
     out = pl.concat(frames, how="diagonal_relaxed")
     # R: every per-game season compile is arrange(desc(game_date)) before
     # write/publish (stable, NA last).

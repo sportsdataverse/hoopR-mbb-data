@@ -33,9 +33,9 @@ on:
         type: string
       use_python_build:
         required: false
-        description: "Use the python mbb_data_build processor instead of R (default: R)"
+        description: "Use the python mbb_data_build processor instead of R (default: python; unchecked runs the R rollback)"
         type: boolean
-        default: false
+        default: true
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
