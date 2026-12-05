@@ -181,11 +181,19 @@ def _read_season_schedule(season: int, root: Path | str) -> pl.DataFrame | None:
     rel = f"mbb/schedules/parquet/mbb_schedule_{season}.parquet"
     if isinstance(root, Path):
         f = root / rel
-        return pl.read_parquet(f) if f.exists() else None
-    body = _http_get_bytes(f"{root}/{rel}")
-    if body is None:
-        return None
-    return pl.read_parquet(io.BytesIO(body))
+        if not f.exists():
+            return None
+        src: Path | io.BytesIO = f
+    else:
+        body = _http_get_bytes(f"{root}/{rel}")
+        if body is None:
+            return None
+        src = io.BytesIO(body)
+    try:
+        return pl.read_parquet(src)
+    except (pl.exceptions.PolarsError, OSError) as e:
+        # a schedule that is present but unreadable is a failed read, never an absent one
+        raise RawFetchError(f"{root}/{rel}: unreadable schedule parquet: {type(e).__name__}: {e}") from e
 
 
 #: A season schedule that lists games which started longer ago than this, none of them with a payload, is a

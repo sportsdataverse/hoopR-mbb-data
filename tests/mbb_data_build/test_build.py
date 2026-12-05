@@ -343,3 +343,22 @@ def test_a_payload_that_is_not_utf8_fails_unless_skipped(raw, tmp_path, caplog):
     out = build_season("pbp", SEASON, base=tmp_path / "out", raw_root=raw, skip_games={GAME + 1})
     assert out["game_id"].unique().to_list() == [GAME]
     assert f"SKIPPING game {GAME + 1} by opt-in" in caplog.text
+
+
+@pytest.mark.parametrize("http", [False, True], ids=["disk", "http"])
+def test_an_unreadable_schedule_parquet_raises_the_documented_error(tmp_path, monkeypatch, http):
+    """A cut or corrupt schedule that arrives intact (HTTP 200, or on disk) is a failed read."""
+    from mbb_data_build import ingest
+
+    junk = b"PAR1 not a parquet file"
+    if http:
+        monkeypatch.setattr(ingest, "_http_get_bytes", lambda url: junk)
+        root = "https://example.invalid"
+    else:
+        sched = tmp_path / "mbb" / "schedules" / "parquet"
+        sched.mkdir(parents=True)
+        (sched / f"mbb_schedule_{SEASON}.parquet").write_bytes(junk)
+        root = tmp_path
+    with pytest.raises(SeasonBuildError, match="unreadable schedule parquet") as exc:
+        build_season("pbp", SEASON, base=tmp_path / "out", raw_root=root)
+    assert isinstance(exc.value.__cause__, ingest.RawFetchError)
