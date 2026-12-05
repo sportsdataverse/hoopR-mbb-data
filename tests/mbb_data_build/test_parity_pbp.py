@@ -21,6 +21,8 @@ from pathlib import Path
 
 import polars as pl
 from mbb_data_build.reshapers import pbp_reshaper
+from sportsdataverse._basketball_pbp_flags import DESCRIPTOR_SCHEMA
+from sportsdataverse._espn_basketball_roles import ROLE_COLUMNS
 
 from tests.mbb_data_build._parity_helpers import assert_parquet_parity
 
@@ -31,6 +33,9 @@ GAMES = (401721337, 401721734, 401724552, 401746065)
 KEYS = ["game_id", "game_play_number"]
 # Joined per game from boxscore.players (2026-07); hoopR has no counterpart.
 NAME_COLS = ("athlete_name_1", "athlete_name_2", "athlete_name_3")
+
+# sdv-py enrich_release_pbp (#1524): labeled actor roles, shot_distance and the play-text flags
+ENRICH_COLS = (*ROLE_COLUMNS, *DESCRIPTOR_SCHEMA)
 # sdv-py f54d9aa0 (#1044/#1047/#1097) reads the line from pickcenter and leaves a no-line game
 # null; the frozen R oracle carries hoopR-era invented 2.5 lines, so these leave the value
 # comparison (dtype kept) and the no-line contract is asserted on the Python frame instead.
@@ -66,7 +71,7 @@ def test_pbp_parity_vs_frozen_r_oracle():
         ORACLE,
         keys=KEYS,
         sample_cols=sample,
-        py_only_additive=NAME_COLS,
+        py_only_additive=NAME_COLS + ENRICH_COLS,
         dtype_upgrades={"id": (pl.Int64, pl.Float64)},
         # Known divergence, not asserted: sdv-py orders lag_*/lead_* and the
         # coordinate/score_source block differently from hoopR's select.

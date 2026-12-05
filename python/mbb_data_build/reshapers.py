@@ -47,6 +47,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import polars as pl
+from sportsdataverse._espn_basketball_pbp import enrich_release_pbp
 from sportsdataverse.mbb import (
     helper_mbb_play_by_play,
     helper_mbb_player_box,
@@ -68,54 +69,12 @@ def team_box_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame
     return helper_mbb_team_box(final)
 
 
-def _game_athlete_names(final: dict) -> pl.DataFrame:
-    """``(athlete_id, athlete_name)`` lookup from the payload's boxscore.players tree.
-
-    Names come from the SAME final.json the pbp reshape reads (zero extra I/O),
-    and per game — so a mid-season transfer resolves to the roster he actually
-    played on that night. Mirrors hoopR-nba-data #13 / wehoop-wnba-data #20.
-    """
-    rows: list[tuple[int, str]] = []
-    for tm in (final.get("boxscore") or {}).get("players") or []:
-        for st in tm.get("statistics") or []:
-            for a in st.get("athletes") or []:
-                ath = a.get("athlete") or {}
-                try:
-                    aid = int(ath.get("id"))
-                except (TypeError, ValueError):
-                    continue
-                name = ath.get("displayName")
-                if name:
-                    rows.append((aid, name))
-    schema = {"athlete_id": pl.Int64, "athlete_name": pl.Utf8}
-    if not rows:
-        return pl.DataFrame(schema=schema)
-    return pl.DataFrame(rows, schema=schema, orient="row").unique(
-        subset=["athlete_id"], keep="first", maintain_order=True
-    )
-
-
 def pbp_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame:
     pbp = helper_mbb_play_by_play(final)
     if pbp.is_empty():
         return pbp
-    lookup = _game_athlete_names(final)
-    for i in (1, 2, 3):
-        idc, nmc = f"athlete_id_{i}", f"athlete_name_{i}"
-        if idc in pbp.columns and lookup.height:
-            pbp = pbp.join(
-                # cast the lookup key to the frame's id dtype -- a dtype
-                # mismatch on a join key raises
-                lookup.select(
-                    pl.col("athlete_id").cast(pbp.schema[idc]).alias(idc),
-                    pl.col("athlete_name").alias(nmc),
-                ),
-                on=idc,
-                how="left",
-            )
-        else:
-            pbp = pbp.with_columns(pl.lit(None, dtype=pl.Utf8).alias(nmc))
-    return pbp
+    # names, labeled actor roles, shot_distance and the play-text descriptor flags (sdv-py #1524)
+    return enrich_release_pbp(pbp, final)
 
 
 def player_box_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame:
