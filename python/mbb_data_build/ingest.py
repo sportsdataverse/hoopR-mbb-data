@@ -21,7 +21,9 @@ from __future__ import annotations
 import io
 import json
 import os
+import time
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import polars as pl
@@ -75,19 +77,89 @@ def raw_root(explicit: str | Path | None = None) -> Path | str:
     return _resolve_root(explicit)
 
 
+class RawFetchError(RuntimeError):
+    """A raw read that FAILED (retries exhausted, 403/429/5xx, a reset): the answer is unknown, not "absent"."""
+
+
+#: Attempts per URL (1 + retries); ``HOOPR_MBB_HTTP_ATTEMPTS`` overrides.
+_HTTP_ATTEMPTS = 5
+#: Backoff before attempt n+1 is min(2**n, _BACKOFF_CAP) seconds; a server's Retry-After is honoured up to this cap.
+_BACKOFF_CAP = 30.0
+_RETRY_AFTER_CAP = 120.0
+_sleep = time.sleep  # tests replace it
+
+
+def _attempts() -> int:
+    try:
+        return max(1, int(os.environ.get("HOOPR_MBB_HTTP_ATTEMPTS", str(_HTTP_ATTEMPTS))))
+    except ValueError:
+        return _HTTP_ATTEMPTS
+
+
+def _retry_delay(resp, attempt: int) -> float:
+    """Seconds to wait before the next attempt: the server's Retry-After / rate-limit reset (capped), else backoff."""
+    backoff = min(2.0**attempt, _BACKOFF_CAP)
+    if resp is None:
+        return backoff
+    hdr = resp.headers.get("Retry-After")
+    if hdr:
+        try:
+            return min(max(float(hdr), 0.0), _RETRY_AFTER_CAP)
+        except ValueError:
+            pass
+    reset = resp.headers.get("X-RateLimit-Reset")
+    if reset and resp.headers.get("X-RateLimit-Remaining") == "0":
+        try:
+            return min(max(float(reset) - time.time(), 0.0), _RETRY_AFTER_CAP)
+        except ValueError:
+            pass
+    return backoff
+
+
+def _is_rate_limited(resp) -> bool:
+    """A 403 that is a rate limit (retry), not an entitlement refusal (do not)."""
+    h = resp.headers
+    return bool(h.get("Retry-After")) or h.get("X-RateLimit-Remaining") == "0" or "rate limit" in resp.text[:300].lower()
+
+
 def _http_get_bytes(url: str) -> bytes | None:
-    """GET ``url`` -> bytes; ``None`` on any failure (R tryCatch parity)."""
+    """GET ``url`` -> bytes; ``None`` only for a 404 (the file is absent).
+
+    Transport errors (including a truncated body), 429, 5xx and rate-limit 403s are retried with
+    backoff (``Retry-After`` honoured, capped at 120 s) up to ``HOOPR_MBB_HTTP_ATTEMPTS`` times;
+    once they are exhausted, and at once for any other status (a plain 403, 401, 400), it raises
+    :class:`RawFetchError`. A failed read is never reported as an absent one.
+    """
     import requests
 
     headers: dict[str, str] = {}
     pat = os.environ.get("GITHUB_PAT") or os.environ.get("GH_TOKEN")
     if pat and url.startswith("https://api.github.com/"):
         headers["Authorization"] = f"token {pat}"
-    try:
-        resp = requests.get(url, headers=headers, timeout=60)
-    except requests.RequestException:
-        return None
-    return resp.content if resp.status_code == 200 else None
+    attempts = _attempts()
+    last = "no attempt"
+    for attempt in range(attempts):
+        resp = None
+        try:
+            resp = requests.get(url, headers=headers, timeout=60)
+            body = resp.content
+            want = resp.headers.get("Content-Length")
+            if resp.status_code == 200 and want and want.isdigit() and len(body) != int(want):
+                raise requests.exceptions.ChunkedEncodingError(f"truncated body: {len(body)} of {want} bytes")
+        except requests.RequestException as e:
+            last = f"{type(e).__name__}: {e}"
+        else:
+            code = resp.status_code
+            if code == 200:
+                return body
+            if code == 404:
+                return None
+            last = f"HTTP {code}"
+            if not (code == 429 or code >= 500 or (code == 403 and _is_rate_limited(resp))):
+                raise RawFetchError(f"{url}: {last} (not retried)")
+        if attempt + 1 < attempts:
+            _sleep(_retry_delay(resp, attempt))
+    raise RawFetchError(f"{url}: {last} after {attempts} attempts")
 
 
 def _cache_root() -> Path:
@@ -106,18 +178,50 @@ def _read_season_schedule(season: int, root: Path | str) -> pl.DataFrame | None:
     return pl.read_parquet(io.BytesIO(body))
 
 
+#: A season schedule that lists games which started longer ago than this, none of them with a payload, is a
+#: scraper outage and not an off-season day (the WNBA producer's rule: a null start counts as started).
+STARTED_GRACE_HOURS = 36.0
+
+
 def listed_game_ids(season: int, *, raw_root: str | Path | None = None) -> list[int] | None:
     """Game ids for ``season`` that have a final.json, or ``None`` if the schedule could not be read.
 
-    ``None`` (the schedule file is absent, or the HTTP fetch failed) is distinct from
-    ``[]`` (the schedule loaded and lists no ``game_json`` game, an off-season date):
-    the build fails the first and only excuses the second under ``allow_empty``.
+    ``None`` (the schedule file is absent) is distinct from ``[]`` (the schedule loaded and lists no
+    ``game_json`` game); an HTTP failure raises :class:`RawFetchError`. See :func:`started_unlisted_games`.
     """
     df = _read_season_schedule(season, _resolve_root(raw_root))
     if df is None:
         return None
     df = df.filter(pl.col("game_json") == True)  # noqa: E712
     return df.get_column("game_id").cast(pl.Int64).to_list()
+
+
+def started_unlisted_games(
+    season: int, *, raw_root: str | Path | None = None, now: datetime | None = None
+) -> list[int]:
+    """Ids of scheduled games that started more than ``STARTED_GRACE_HOURS`` ago and have no ``game_json``.
+
+    Non-empty on a schedule that lists no ``game_json`` game means the raw scraper is behind (mid-season),
+    which must fail even under ``--allow-empty``. Postponed and canceled games are not counted; a null or
+    unparseable start counts as started. ``[]`` for an absent schedule.
+    """
+    df = _read_season_schedule(season, _resolve_root(raw_root))
+    if df is None:
+        return []
+    now = now or datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=STARTED_GRACE_HOURS)
+    start = (
+        pl.col("start_date").cast(pl.String).str.to_datetime(time_zone="UTC", strict=False)
+        if "start_date" in df.columns
+        else pl.lit(None, dtype=pl.Datetime(time_zone="UTC"))
+    )
+    status = pl.col("status_type_name") if "status_type_name" in df.columns else pl.lit("")
+    ids = (
+        df.filter((pl.col("game_json") != True) | pl.col("game_json").is_null())  # noqa: E712
+        .filter(~status.fill_null("").is_in(["STATUS_POSTPONED", "STATUS_CANCELED"]))
+        .filter(start.is_null() | (start < pl.lit(cutoff).dt.replace_time_zone("UTC")))
+    )
+    return ids.get_column("game_id").cast(pl.Int64).to_list()
 
 
 def season_game_ids(season: int, *, raw_root: str | Path | None = None) -> list[int]:
