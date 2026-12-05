@@ -98,13 +98,37 @@ def test_nothing_failing_runs_wp_enrich(tmp_path):
     assert r["built"] == [*ORDER, "wp_enrich"]
 
 
-def test_a_pbp_that_built_nothing_skips_shots_and_wp_enrich_without_failing(tmp_path):
-    r = _run(tmp_path, "pbp", rc=4, wp=True)
-    # the tree pbp is the previous run's: shots and wp_enrich would republish it as fresh
-    assert r["built"] == [d for d in ORDER if d != "shots"]
-    assert set(r["EMPTY"].split()) == {"pbp", "shots"}
+# datasets that read each one, directly (BUILD_DEPENDS_ON)
+READERS = {
+    "pbp": {"team_box", "player_box", "shots", "schedules"},
+    "team_box": {"schedules"},
+    "player_box": {"schedules", "player_core", "player_season_stats"},
+    "schedules": set(),
+}
+
+
+@pytest.mark.parametrize("empty", sorted(READERS))
+def test_a_dataset_that_built_nothing_skips_its_readers_and_wp_enrich_without_failing(tmp_path, empty):
+    """rc 4 is handled like a failure for every dependent and for wp_enrich, but is not one."""
+    r = _run(tmp_path, empty, rc=4, wp=True)
+    # transitive: a skipped reader is itself "built nothing" for ITS readers
+    skipped, todo = set(), set(READERS[empty])
+    while todo:
+        d = todo.pop()
+        skipped.add(d)
+        todo |= READERS.get(d, set()) - skipped
+    if empty == "player_box":
+        skipped |= {"player_core", "player_season_stats"}
+    assert r["built"] == [d for d in ORDER if d not in skipped]
+    assert set(r["EMPTY"].split()) == skipped | {empty}
     assert r["SEASON_RC"] == "0" and r["WP_INPUT_RC"] == "0" and r["FAILED"] == ""
-    assert "skipping wp_enrich" in r["stdout"]
+    assert "skipping wp_enrich" in r["stdout"] and "wp_enrich" not in r["built"]
+
+
+def test_a_dataset_outside_the_wp_inputs_built_nothing_still_runs_wp_enrich(tmp_path):
+    r = _run(tmp_path, "standings", rc=4, wp=True)
+    assert "wp_enrich" in r["built"]
+    assert r["SEASON_RC"] == "0" and set(r["EMPTY"].split()) == {"standings"}
 
 
 def test_a_failed_pbp_still_fails_and_holds_wp_enrich_back(tmp_path):

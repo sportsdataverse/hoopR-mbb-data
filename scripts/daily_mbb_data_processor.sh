@@ -172,8 +172,9 @@ do
         # the pbp, the schedule flags read the pbp/box game ids, player_core and
         # player_season_stats read player_box.
         declare -A DS_FAILED=()
-        # Datasets that built nothing this run (rc 4, NOTHING_BUILT_RC: no final game listed yet).
-        # Their tree file is the previous run's, so shots and wp_enrich, which read the pbp, skip.
+        # Datasets that built nothing this run (rc 4, NOTHING_BUILT_RC: the schedule loaded and lists
+        # no game_json game). Not a failure, but their tree file is the previous run's, so every
+        # dataset that reads it (BUILD_DEPENDS_ON) and wp_enrich skip, exactly as for a failure.
         declare -A DS_EMPTY=()
 
         # ::group:: markers collapse each dataset in the Actions UI; in the
@@ -190,11 +191,13 @@ do
                     return
                 fi
             done
-            if [ "$ds" = "shots" ] && [ -n "${DS_EMPTY[pbp]:-}" ]; then
-                echo "::notice ::mbb_data_build shots for season $i skipped: pbp built nothing this run, so the tree pbp is not this run's"
-                DS_EMPTY[$ds]=1
-                return
-            fi
+            for dep in ${BUILD_DEPENDS_ON[$ds]:-}; do
+                if [ -n "${DS_EMPTY[$dep]:-}" ]; then
+                    echo "::notice ::mbb_data_build $ds for season $i skipped: $dep built nothing this run, so its tree file is the previous run's"
+                    DS_EMPTY[$ds]=1
+                    return
+                fi
+            done
             # pbp is written to the tree here but published ONLY by the WP
             # enrichment step below (its single writer). publish.py refuses an
             # un-enriched pbp asset, so a plain pbp can never reach the release.
@@ -286,9 +289,9 @@ do
             # Never enrich a tree whose inputs failed to rebuild: it holds the
             # previous run's (or a partial) season and would ship as fresh.
             echo "::error ::a wp_enrich input (pbp/schedules/team_box) failed (rc=$WP_INPUT_RC); skipping wp_enrich -- release keeps the previous enriched asset"
-        elif [ -n "${DS_EMPTY[pbp]:-}" ]; then
-            # The tree pbp is the previous run's: enriching it would republish it as fresh.
-            echo "::notice ::pbp built nothing for season $i this run; skipping wp_enrich -- release keeps its current asset"
+        elif [ -n "${DS_EMPTY[pbp]:-}${DS_EMPTY[schedules]:-}${DS_EMPTY[team_box]:-}" ]; then
+            # A wp_enrich input is the previous run's tree file: enriching it would republish it as fresh.
+            echo "::notice ::a wp_enrich input (pbp/schedules/team_box) built nothing for season $i this run; skipping wp_enrich -- release keeps its current asset"
         else
             ( cd python && uv run python -m mbb_model_03_wp_enrich -s "$i" -e "$i" --base ../mbb ) || {
                 rc=$?
