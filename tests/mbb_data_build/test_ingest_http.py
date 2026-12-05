@@ -110,3 +110,12 @@ def test_an_identity_200_shorter_than_its_length_still_retries(net):
     script.extend([Resp(200, b"ab", {"Content-Length": "9", "Content-Encoding": "identity"}), Resp(200, b"ok")])
     assert ingest._http_get_bytes("https://x/y") == b"ok"
     assert len(calls) == 2 and len(sleeps) == 1
+
+
+def test_an_http_payload_that_is_not_utf8_raises_and_is_not_cached(monkeypatch, tmp_path):
+    """The build counts the UnicodeDecodeError as a per-game read failure (--skip-games can excuse it)."""
+    monkeypatch.setenv("HOOPR_MBB_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setattr(ingest, "_http_get_bytes", lambda url: '{"name": "José'.encode()[:-1])
+    with pytest.raises(UnicodeDecodeError):
+        ingest.read_final(1, raw_root="https://example.invalid")
+    assert not list((tmp_path / "cache").rglob("*.json"))
