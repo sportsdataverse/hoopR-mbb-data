@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 
 from mbb_data_build import publish
 from mbb_data_build._logging import get_logger
@@ -19,10 +20,11 @@ GAP_RC = 3
 # Exit code for a season build that failed loudly (a failed game, or nothing built):
 # nothing was written or published for that season.
 BUILD_FAILED_RC = 1
-# Exit code for a range that built nothing (every season's schedule listed no game yet, or a
-# season-level build came out empty under --allow-empty): nothing was written, so the tree
-# still holds the previous run's file. The daily processor keys on it to skip whatever reads
-# that file (wp_enrich, shots) instead of republishing it as fresh. Not a failure.
+# Exit code for a per-game range whose every season's schedule LOADED and lists no game_json game
+# (--allow-empty, and no game scheduled more than 36 h ago is missing its payload): nothing was
+# written, so the tree still holds the previous run's file. The daily processor skips whatever
+# reads that file instead of republishing it as fresh. Not a failure. A season-level builder with
+# 0 rows, an unreadable schedule and a stale-scraper schedule are failures (rc 1), never rc 4.
 NOTHING_BUILT_RC = 4
 
 
@@ -57,7 +59,16 @@ def main(argv: list[str] | None = None) -> int:
             "a failed game or a season whose listed games reshape to nothing always is"
         ),
     )
+    p.add_argument(
+        "--skip-games",
+        default=os.environ.get("HOOPR_MBB_SKIP_GAMES", ""),
+        help=(
+            "comma-separated game ids to let through when their payload is absent, unreadable or fails "
+            "to reshape (default: none, env HOOPR_MBB_SKIP_GAMES); each one is logged"
+        ),
+    )
     a = p.parse_args(argv)
+    skip = frozenset(int(x) for x in a.skip_games.replace(" ", "").split(",") if x)
     failed: list[int] = []
     built_any = False
     for season in range(a.start, a.end + 1):
@@ -70,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 publish_release=a.publish,
                 dry_run=a.dry_run,
                 allow_empty=a.allow_empty,
+                **({"skip_games": skip} if skip else {}),
             )
         except SeasonBuildError as exc:
             log.error("%s", exc)
@@ -100,7 +112,8 @@ def main(argv: list[str] | None = None) -> int:
         return GAP_RC
     if not built_any:
         log.warning(
-            "%s: nothing built for season(s) %s-%s; the tree keeps its previous files",
+            "%s: NOTHING_BUILT rc=4 for season(s) %s-%s: the schedule loaded and lists no game_json game; "
+            "the tree keeps its previous files",
             a.dataset,
             a.start,
             a.end,
