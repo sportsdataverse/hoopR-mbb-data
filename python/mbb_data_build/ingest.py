@@ -144,7 +144,17 @@ def _http_get_bytes(url: str) -> bytes | None:
             resp = requests.get(url, headers=headers, timeout=60)
             body = resp.content
             want = resp.headers.get("Content-Length")
-            if resp.status_code == 200 and want and want.isdigit() and len(body) != int(want):
+            # Content-Length counts the ENCODED bytes, and ``resp.content`` is decoded: compare the two
+            # only for an identity body, or every gzip-encoded 200 would read as truncated
+            encoding = resp.headers.get("Content-Encoding", "identity").strip().lower()
+            identity = encoding in ("", "identity")
+            if (
+                resp.status_code == 200
+                and identity
+                and want
+                and want.isdigit()
+                and len(body) != int(want)
+            ):
                 raise requests.exceptions.ChunkedEncodingError(f"truncated body: {len(body)} of {want} bytes")
         except requests.RequestException as e:
             last = f"{type(e).__name__}: {e}"

@@ -94,3 +94,19 @@ def test_read_final_raises_on_a_failed_read_and_returns_none_on_404(net, monkeyp
     script.append(Resp(503))
     with pytest.raises(ingest.RawFetchError):
         ingest.read_final(2, raw_root="https://raw.example/x")
+
+
+@pytest.mark.parametrize("enc", ["gzip", "br", "deflate"])
+def test_a_compressed_200_is_not_read_as_truncated(net, enc):
+    """Content-Length counts the encoded bytes; ``resp.content`` is decoded, so they differ."""
+    calls, sleeps, script = net
+    script.append(Resp(200, b'{"decoded": "and longer"}', {"Content-Length": "9", "Content-Encoding": enc}))
+    assert ingest._http_get_bytes("https://x/y") == b'{"decoded": "and longer"}'
+    assert len(calls) == 1 and sleeps == []
+
+
+def test_an_identity_200_shorter_than_its_length_still_retries(net):
+    calls, sleeps, script = net
+    script.extend([Resp(200, b"ab", {"Content-Length": "9", "Content-Encoding": "identity"}), Resp(200, b"ok")])
+    assert ingest._http_get_bytes("https://x/y") == b"ok"
+    assert len(calls) == 2 and len(sleeps) == 1

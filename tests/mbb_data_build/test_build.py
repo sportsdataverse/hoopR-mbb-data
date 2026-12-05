@@ -307,3 +307,39 @@ def test_a_read_failure_of_a_listed_game_fails_the_season(raw, tmp_path, monkeyp
     monkeypatch.setattr(ingest, "read_final", boom)
     with pytest.raises(SeasonBuildError, match="read failed: HTTP 503"):
         build_season("pbp", SEASON, base=tmp_path / "out", raw_root=raw)
+
+
+def test_a_failed_http_schedule_read_raises_the_documented_error(tmp_path, monkeypatch):
+    """A plain 403 on the schedule raises RawFetchError in ingest; the build keeps SeasonBuildError."""
+    from mbb_data_build import ingest
+
+    def forbidden(url):
+        raise ingest.RawFetchError("HTTP 403 (not retried)")
+
+    monkeypatch.setattr(ingest, "_http_get_bytes", forbidden)
+    with pytest.raises(SeasonBuildError, match=r"schedule could not be read.*HTTP 403") as exc:
+        build_season("pbp", SEASON, base=tmp_path / "out", raw_root="https://example.invalid")
+    assert isinstance(exc.value.__cause__, ingest.RawFetchError)
+
+
+def test_a_failed_started_games_read_raises_the_documented_error(tmp_path, monkeypatch):
+    from mbb_data_build import ingest
+
+    _schedule(tmp_path, _unplayed("2020-01-01T00:00Z"))
+
+    def boom(season, **kw):
+        raise ingest.RawFetchError("HTTP 403 (not retried)")
+
+    monkeypatch.setattr(ingest, "started_unlisted_games", boom)
+    with pytest.raises(SeasonBuildError, match=r"schedule could not be read.*HTTP 403"):
+        build_season("pbp", SEASON, base=tmp_path / "out", raw_root=tmp_path, allow_empty=True)
+
+
+def test_a_payload_that_is_not_utf8_fails_unless_skipped(raw, tmp_path, caplog):
+    """A byte string cut inside a UTF-8 character raises UnicodeDecodeError, not a JSON error."""
+    (raw / "mbb" / "json" / "final" / f"{GAME + 1}.json").write_bytes('{"name": "José'.encode()[:-1])
+    with pytest.raises(SeasonBuildError, match=str(GAME + 1)):
+        build_season("pbp", SEASON, base=tmp_path / "out", raw_root=raw)
+    out = build_season("pbp", SEASON, base=tmp_path / "out", raw_root=raw, skip_games={GAME + 1})
+    assert out["game_id"].unique().to_list() == [GAME]
+    assert f"SKIPPING game {GAME + 1} by opt-in" in caplog.text

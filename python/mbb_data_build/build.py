@@ -134,7 +134,12 @@ def build_season(
             time.monotonic() - started,
         )
         return out
-    game_ids = ingest.listed_game_ids(season, raw_root=root)
+    try:
+        game_ids = ingest.listed_game_ids(season, raw_root=root)
+    except ingest.RawFetchError as e:  # a failed schedule read keeps the documented exception
+        raise SeasonBuildError(
+            f"{dataset} {season}: the season schedule could not be read from {root}: {e}; nothing built"
+        ) from e
     if game_ids is None:
         # Absent or unreadable (a 429/5xx past the retries) is not an off-season date:
         # allow_empty never excuses it, or the daily would run green on yesterday's tree.
@@ -147,7 +152,12 @@ def build_season(
                 f"{dataset} {season}: no game_json games in the season schedule; nothing built "
                 "(pass --allow-empty for an off-season date)"
             )
-        late = ingest.started_unlisted_games(season, raw_root=root)
+        try:
+            late = ingest.started_unlisted_games(season, raw_root=root)
+        except ingest.RawFetchError as e:
+            raise SeasonBuildError(
+                f"{dataset} {season}: the season schedule could not be read from {root}: {e}; nothing built"
+            ) from e
         if late:
             # Mid-season, games that started long ago and still have no payload: the raw scraper
             # is behind (or down), which reads as an empty day only if it is excused.
@@ -186,7 +196,7 @@ def build_season(
     def _read_reshape_strict(gid: int):
         try:
             final = ingest.read_final(gid, raw_root=root)
-        except ingest.RawFetchError as e:  # a failed read, not an absent file
+        except (ingest.RawFetchError, UnicodeDecodeError) as e:  # a failed read, not an absent file
             log.error("%s %s: read failed for game %s: %s", dataset, season, gid, e)
             return ("failed", None, gid, f"read failed: {e}")
         if final is None:
