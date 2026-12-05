@@ -62,6 +62,15 @@ PY_DATASETS=(
     game_rosters
     officials
 )
+# What each python dataset reads out of THIS run's tree (see run_py's skip).
+declare -A BUILD_DEPENDS_ON=(
+    [team_box]="pbp"
+    [player_box]="pbp"
+    [shots]="pbp"
+    [schedules]="pbp team_box player_box"
+    [player_core]="player_box"
+    [player_season_stats]="player_box"
+)
 # The `-l R` rollback path. R has no counterpart for player_core, schedules or
 # shots (espn_mbb_01 writes the schedules + shots subsets inline) -- hence the
 # gaps, which are deliberate.
@@ -157,11 +166,38 @@ do
         # A failed build leaves the PREVIOUS run's file in place, so enriching on
         # top of it would publish stale auxiliary data as fresh.
         WP_INPUT_RC=0
+        # Datasets whose build failed this run (rc != 3). A failed build leaves the PREVIOUS
+        # tree file in place, so a dataset that reads it (BUILD_DEPENDS_ON) is skipped rather
+        # than published from stale input: the boxes' second-chance columns and shots read
+        # the pbp, the schedule flags read the pbp/box game ids, player_core and
+        # player_season_stats read player_box.
+        declare -A DS_FAILED=()
+        # Datasets that built nothing this run (rc 4, NOTHING_BUILT_RC: the schedule loaded and lists
+        # no game_json game). Not a failure, but their tree file is the previous run's, so every
+        # dataset that reads it (BUILD_DEPENDS_ON) and wp_enrich skip, exactly as for a failure.
+        declare -A DS_EMPTY=()
 
         # ::group:: markers collapse each dataset in the Actions UI; in the
         # tee'd season logfile they read as plain section headers.
         run_py() {
             local ds="$1"
+            local dep
+            for dep in ${BUILD_DEPENDS_ON[$ds]:-}; do
+                if [ -n "${DS_FAILED[$dep]:-}" ]; then
+                    echo "::error ::mbb_data_build $ds for season $i skipped: $dep failed this run and $ds reads its tree output"
+                    DS_FAILED[$ds]=1
+                    SEASON_RC=1
+                    case "$ds" in schedules|team_box) WP_INPUT_RC=1;; esac
+                    return
+                fi
+            done
+            for dep in ${BUILD_DEPENDS_ON[$ds]:-}; do
+                if [ -n "${DS_EMPTY[$dep]:-}" ]; then
+                    echo "::notice ::mbb_data_build $ds for season $i skipped: $dep built nothing this run, so its tree file is the previous run's"
+                    DS_EMPTY[$ds]=1
+                    return
+                fi
+            done
             # pbp is written to the tree here but published ONLY by the WP
             # enrichment step below (its single writer). publish.py refuses an
             # un-enriched pbp asset, so a plain pbp can never reach the release.
@@ -171,17 +207,28 @@ do
             # Run inside python/ so the flat mbb_data_build package is importable
             # (it is not pip-installed; found via CWD/pythonpath). --base ../mbb
             # writes into the repo-root mbb/ tree.
+            # --allow-empty: a daily run on a date whose schedule lists no games yet
+            # (late October) is not a failure. A failed game, or listed games that
+            # reshape to nothing, still exits non-zero (mbb_data_build.build).
             # shellcheck disable=SC2086
             ( cd python && uv run python -m mbb_data_build \
-                --dataset "$ds" -s "$i" -e "$i" --base ../mbb --raw-root "$RAW_ROOT" $pub ) || {
+                --dataset "$ds" -s "$i" -e "$i" --base ../mbb --raw-root "$RAW_ROOT" --allow-empty $pub ) || {
                 rc=$?
-                echo "::warning ::mbb_data_build $ds for season $i exited with code $rc"
-                SEASON_RC=$rc
-                # rc 3 = built and published, only the release check failed
-                # (mbb_data_build.cli.GAP_RC): the tree file is fresh.
-                case "$ds" in pbp|schedules|team_box)
-                    if [ "$rc" -ne 3 ]; then WP_INPUT_RC=$rc; fi;;
-                esac
+                if [ "$rc" -eq 4 ]; then
+                    # mbb_data_build.cli.NOTHING_BUILT_RC: no final game listed yet. Not a
+                    # failure, but the tree file is the previous run's.
+                    echo "::notice ::mbb_data_build $ds for season $i built nothing (no final game listed yet)"
+                    DS_EMPTY[$ds]=1
+                else
+                    echo "::warning ::mbb_data_build $ds for season $i exited with code $rc"
+                    SEASON_RC=$rc
+                    # rc 3 = built and published, only the release check failed
+                    # (mbb_data_build.cli.GAP_RC): the tree file is fresh.
+                    if [ "$rc" -ne 3 ]; then DS_FAILED[$ds]=$rc; fi
+                    case "$ds" in pbp|schedules|team_box)
+                        if [ "$rc" -ne 3 ]; then WP_INPUT_RC=$rc; fi;;
+                    esac
+                fi
             }
             echo "::endgroup::"
         }
@@ -242,6 +289,9 @@ do
             # Never enrich a tree whose inputs failed to rebuild: it holds the
             # previous run's (or a partial) season and would ship as fresh.
             echo "::error ::a wp_enrich input (pbp/schedules/team_box) failed (rc=$WP_INPUT_RC); skipping wp_enrich -- release keeps the previous enriched asset"
+        elif [ -n "${DS_EMPTY[pbp]:-}${DS_EMPTY[schedules]:-}${DS_EMPTY[team_box]:-}" ]; then
+            # A wp_enrich input is the previous run's tree file: enriching it would republish it as fresh.
+            echo "::notice ::a wp_enrich input (pbp/schedules/team_box) built nothing for season $i this run; skipping wp_enrich -- release keeps its current asset"
         else
             ( cd python && uv run python -m mbb_model_03_wp_enrich -s "$i" -e "$i" --base ../mbb ) || {
                 rc=$?

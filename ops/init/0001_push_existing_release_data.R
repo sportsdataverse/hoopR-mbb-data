@@ -37,7 +37,15 @@ sched_g <-  purrr::map(sched_list, function(x) {
 })
 rm(sched_g)
 
-pbp_list <- list.files(path = glue::glue("mbb/pbp/rds/"))
+# The pbp release has ONE writer, the Python WP stage (mbb_model_03_wp_enrich): this
+# script would push the tree pbp without its win-probability columns and in the
+# pre-event-order layout over the release. Opt in explicitly with SDV_R_UPLOAD_PBP=1.
+if (!identical(Sys.getenv("SDV_R_UPLOAD_PBP"), "1")) {
+  cli::cli_alert_info("Skipping the pbp upload to espn_mens_college_basketball_pbp (set SDV_R_UPLOAD_PBP=1 to enable)")
+  pbp_list <- character(0)
+} else {
+  pbp_list <- list.files(path = glue::glue("mbb/pbp/rds/"))
+}
 pbp_g <-  purrr::map(pbp_list, function(x) {
   pbp <- readRDS(paste0("mbb/pbp/rds/", x))
 
