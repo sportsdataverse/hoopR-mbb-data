@@ -792,7 +792,11 @@ def _plays_in_event_order(pbp: pl.DataFrame) -> pl.DataFrame:
     """
     if not _counts_in_event_order(pbp):
         return pbp
-    idx = pl.col("order_index").cast(pl.Int64, strict=False)
+    raw_idx = pl.col("order_index")
+    if pbp.schema["order_index"] in (pl.Categorical, pl.String) or isinstance(pbp.schema["order_index"], pl.Enum):
+        # a Categorical/Enum index casts by its category code, not its text: go through String first
+        raw_idx = raw_idx.cast(pl.String)
+    idx = raw_idx.cast(pl.Int64, strict=False)
     usable = ((idx.null_count() == 0) & (idx.n_unique() == pl.len())).over("game_id")
     return pbp.with_columns(
         pl.when(usable)

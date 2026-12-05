@@ -180,3 +180,11 @@ def test_a_game_with_an_unusable_order_index_keeps_array_order(order_on, broken)
     )
     pbp = pbp.with_columns(bad.cast(pbp.schema["order_index"]).alias("order_index"))
     assert _sc_pts(pbp_with_second_chance(pbp)) == {2449: 20, 2711: 12}
+
+
+@pytest.mark.parametrize("dtype", [pl.Categorical, pl.String])
+def test_a_categorical_or_string_order_index_is_read_by_its_value(order_on, dtype):
+    """A Categorical index casts by its category code, not its text: sdv-py reads it through String."""
+    pbp = pbp_reshaper(_final(), season=2024, game_id=GAME)
+    pbp = pbp.with_columns(pl.col("order_index").cast(pl.String).cast(dtype))
+    assert _sc_pts(pbp_with_second_chance(pbp)) == {2449: 22, 2711: 12}
