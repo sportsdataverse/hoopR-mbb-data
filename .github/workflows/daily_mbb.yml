@@ -116,6 +116,9 @@ jobs:
           GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
           SPORTSDATAVERSE.UPLOAD.QUIET: FALSE
           SPORTSDATAVERSE.UPLOAD.MAX_TIMES: 20
+          # SDV_PBP_EVENT_ORDER: the ESPN pbp event order (python/mbb_data_build/reshapers.py) is ON unless
+          # the repo variable is "0" (an unset variable arrives empty, which is on).
+          SDV_PBP_EVENT_ORDER: ${{ vars.SDV_PBP_EVENT_ORDER }}
         run: |
           echo $(pwd)
           # Python is the default (validated end-to-end in CI: all datasets
