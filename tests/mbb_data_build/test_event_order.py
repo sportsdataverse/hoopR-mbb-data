@@ -42,18 +42,22 @@ def order_on(monkeypatch):
 
 @pytest.fixture
 def order_off(monkeypatch):
-    monkeypatch.delenv(EVENT_ORDER_ENV, raising=False)
+    monkeypatch.setenv(EVENT_ORDER_ENV, "0")
 
 
-@pytest.mark.parametrize("value", ["", "0", "false", "no", "off"])
-def test_the_switch_is_off_unless_set(monkeypatch, value):
+@pytest.mark.parametrize("value", ["0", " 0 ", "false", "OFF", "No", "off"])
+def test_the_switch_turns_off_only_for_an_explicit_off_value(monkeypatch, value):
     monkeypatch.setenv(EVENT_ORDER_ENV, value)
     assert reshapers.event_order_enabled() is False
 
 
-@pytest.mark.parametrize("value", ["1", "true", "TRUE", "yes"])
-def test_the_switch_turns_on(monkeypatch, value):
-    monkeypatch.setenv(EVENT_ORDER_ENV, value)
+# None = unset; "" is what an unset repo variable reaches the workflow as
+@pytest.mark.parametrize("value", [None, "", "1", "true", "TRUE", "yes"])
+def test_the_switch_is_on_by_default(monkeypatch, value):
+    if value is None:
+        monkeypatch.delenv(EVENT_ORDER_ENV, raising=False)
+    else:
+        monkeypatch.setenv(EVENT_ORDER_ENV, value)
     assert reshapers.event_order_enabled() is True
 
 
@@ -103,7 +107,7 @@ def test_on_the_frame_is_in_the_repaired_order(order_on, monkeypatch):
     gpn = pbp["game_play_number"].to_list()
     assert gpn.index(358) == gpn.index(357) - 1
     # ESPN's array position is not rewritten: the same play numbers as the switch-off build
-    monkeypatch.delenv(EVENT_ORDER_ENV)
+    monkeypatch.setenv(EVENT_ORDER_ENV, "0")
     off = pbp_reshaper(_final(), season=2024, game_id=GAME)
     assert sorted(gpn) == off["game_play_number"].to_list()
 
@@ -146,7 +150,7 @@ def test_player_box_counts_the_putback_in_event_order(order_on, monkeypatch):
     on = player_box_with_second_chance(box, pbp)
     assert on.height == box.height
     assert on["athlete_id"].to_list() == box["athlete_id"].to_list()  # rows and order unchanged
-    monkeypatch.delenv(EVENT_ORDER_ENV)
+    monkeypatch.setenv(EVENT_ORDER_ENV, "0")
     off = player_box_with_second_chance(box, pbp)
     pts = {"on": on, "off": off}
     got = {
@@ -164,7 +168,7 @@ def test_player_box_counts_the_putback_in_event_order(order_on, monkeypatch):
 def test_switch_off_counts_a_leftover_order_index_in_array_order(order_on, monkeypatch):
     """A tree pbp built with the switch on, read after it is turned off: today's array-order count."""
     pbp = pbp_reshaper(_final(), season=2024, game_id=GAME)
-    monkeypatch.delenv(EVENT_ORDER_ENV)
+    monkeypatch.setenv(EVENT_ORDER_ENV, "0")
     assert "order_index" in pbp.columns
     assert _sc_pts(pbp_with_second_chance(pbp)) == {2449: 20, 2711: 12}
 
