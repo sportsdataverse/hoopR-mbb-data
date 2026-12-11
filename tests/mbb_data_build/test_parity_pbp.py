@@ -23,6 +23,7 @@ import polars as pl
 import pytest
 from mbb_data_build.reshapers import EVENT_ORDER_ENV, pbp_reshaper
 from sportsdataverse._basketball_pbp_flags import DESCRIPTOR_SCHEMA
+from sportsdataverse._basketball_possession_context import ESPN_CONTEXT_SCHEMA
 from sportsdataverse._espn_basketball_roles import ROLE_COLUMNS
 
 from tests.mbb_data_build._parity_helpers import assert_parquet_parity
@@ -36,7 +37,7 @@ KEYS = ["game_id", "game_play_number"]
 NAME_COLS = ("athlete_name_1", "athlete_name_2", "athlete_name_3")
 
 # sdv-py enrich_release_pbp (#1524): labeled actor roles, shot_distance and the play-text flags
-ENRICH_COLS = (*ROLE_COLUMNS, *DESCRIPTOR_SCHEMA)
+ENRICH_COLS = (*ROLE_COLUMNS, *DESCRIPTOR_SCHEMA, *ESPN_CONTEXT_SCHEMA)
 # sdv-py f54d9aa0 (#1044/#1047/#1097) reads the line from pickcenter and leaves a no-line game
 # null; the frozen R oracle carries hoopR-era invented 2.5 lines, so these leave the value
 # comparison (dtype kept) and the no-line contract is asserted on the Python frame instead.
