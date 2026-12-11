@@ -70,21 +70,27 @@ def team_box_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame
     return helper_mbb_team_box(final)
 
 
-#: Environment switch for the basketball pbp event-order republish. Off (unset) keeps today's
-#: output; ``1`` turns on sdv-py's ESPN order repairs at the pbp call site.
+#: Environment switch for the basketball pbp event order: sdv-py's ESPN order repairs at the pbp call
+#: site. On by default (unset or empty), so the scheduled daily build and a full rebuild write the same
+#: order; ``SDV_PBP_EVENT_ORDER=0`` (or ``false`` / ``no`` / ``off``) keeps ESPN's array order.
 EVENT_ORDER_ENV = "SDV_PBP_EVENT_ORDER"
+#: The values (stripped, lower-cased) that turn it off; anything else, unset or empty included, is on.
+EVENT_ORDER_OFF_VALUES = frozenset({"0", "false", "no", "off"})
 
 
 def event_order_enabled() -> bool:
-    """True when ``SDV_PBP_EVENT_ORDER`` is ``1`` / ``true`` / ``yes`` (case-insensitive); off otherwise."""
-    return os.environ.get(EVENT_ORDER_ENV, "").strip().lower() in {"1", "true", "yes"}
+    """False only when ``SDV_PBP_EVENT_ORDER`` is ``0`` / ``false`` / ``no`` / ``off`` (any case).
+
+    Unset or empty is on. Read at call time, so a test can set it.
+    """
+    return os.environ.get(EVENT_ORDER_ENV, "").strip().lower() not in EVENT_ORDER_OFF_VALUES
 
 
 def pbp_reshaper(final: dict, *, season: int, game_id: int) -> pl.DataFrame:
-    # order_repairs (sdv-py #1482), behind SDV_PBP_EVENT_ORDER: R1/R2 event-order repairs on
+    # order_repairs (sdv-py #1482), on unless SDV_PBP_EVENT_ORDER=0: R1/R2 event-order repairs on
     # rebuilt-score games, plus the order_index / order_source / order_repair columns. The rows come
     # back in the repaired order; game_play_number stays ESPN's array position. wp_enrich publishes
-    # this order (sdv-py #1493). Unset, the call is exactly today's.
+    # this order (sdv-py #1493). With SDV_PBP_EVENT_ORDER=0 the call is the pre-switch one.
     if event_order_enabled():
         pbp = helper_mbb_play_by_play(final, order_repairs=True)
     else:

@@ -42,7 +42,7 @@ ENRICH_COLS = (*ROLE_COLUMNS, *DESCRIPTOR_SCHEMA, *ESPN_CONTEXT_SCHEMA)
 # null; the frozen R oracle carries hoopR-era invented 2.5 lines, so these leave the value
 # comparison (dtype kept) and the no-line contract is asserted on the Python frame instead.
 LINE_COLS = ("game_spread", "home_favorite", "game_spread_available", "home_team_spread")
-# sdv-py #1482 order_repairs (behind SDV_PBP_EVENT_ORDER): the repaired event order. hoopR has no
+# sdv-py #1482 order_repairs (on unless SDV_PBP_EVENT_ORDER=0): the repaired event order. hoopR has no
 # counterpart; these four games keep ESPN's own scores, so no row moves and every shared column
 # still matches the R oracle with the switch on.
 ORDER_COLS = ("order_index", "order_source", "order_repair")
@@ -63,11 +63,11 @@ def _build_py() -> pl.DataFrame:
     return pl.concat(frames, how="diagonal_relaxed")
 
 
-@pytest.mark.parametrize("event_order", ["", "1"], ids=["order-off", "order-on"])
+@pytest.mark.parametrize("event_order", ["0", "1"], ids=["order-off", "order-on"])
 def test_pbp_parity_vs_frozen_r_oracle(monkeypatch, event_order):
     monkeypatch.setenv(EVENT_ORDER_ENV, event_order)
     py = _build_py()
-    if event_order:
+    if event_order == "1":
         assert set(ORDER_COLS) <= set(py.columns)
         assert py["order_repair"].null_count() == py.height  # nothing to repair in these games
     else:
