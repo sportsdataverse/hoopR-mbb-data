@@ -724,6 +724,18 @@ def _join_second_chance(out: pl.DataFrame, sc: pl.DataFrame, keys: tuple[str, ..
 
 #: a scratch column (a name no pbp carries) holding ESPN's game_play_number while the count runs
 _SC_GPN = "__sc_game_play_number"
+#: Where a leftover ``order_index`` waits while sdv-py counts in array order (see :func:`_hide_order_index`).
+_SC_HIDDEN_ORDER = "__sc_hidden_order_index"
+
+
+def _hide_order_index(pbp: pl.DataFrame) -> pl.DataFrame:
+    """``pbp`` with ``order_index`` renamed out of sdv-py's sight, in place.
+
+    sdv-py's second-chance functions follow a usable ``order_index`` on their own (sportsdataverse-py
+    #1553), so a switch-off count must not hand them a leftover one: the published counts follow the
+    switch. ``pbp_with_second_chance`` renames it back after the count.
+    """
+    return pbp.rename({"order_index": _SC_HIDDEN_ORDER}) if "order_index" in pbp.columns else pbp
 
 
 def _counts_in_event_order(pbp: pl.DataFrame | None) -> bool:
@@ -745,12 +757,15 @@ def _plays_in_event_order(pbp: pl.DataFrame) -> pl.DataFrame:
     count must follow that instead, or a putback is read after its own shot. The rule is sdv-py's
     ``_sort_in_play_order`` (#1493), per game: a game whose every row carries a distinct
     ``order_index`` is counted in that order, any other game (a partial or duplicated index) keeps
-    ``game_play_number``. Returned unchanged unless :func:`_counts_in_event_order`.
+    ``game_play_number``. Unless :func:`_counts_in_event_order`, returned with any leftover ``order_index``
+    hidden (:func:`_hide_order_index`), so the count stays in array order.
     """
     if not _counts_in_event_order(pbp):
-        return pbp
+        return _hide_order_index(pbp)
     raw_idx = pl.col("order_index")
-    if pbp.schema["order_index"] in (pl.Categorical, pl.String) or isinstance(pbp.schema["order_index"], pl.Enum):
+    if pbp.schema["order_index"] in (pl.Categorical, pl.String) or isinstance(
+        pbp.schema["order_index"], pl.Enum
+    ):
         # a Categorical/Enum index casts by its category code, not its text: go through String first
         raw_idx = raw_idx.cast(pl.String)
     idx = raw_idx.cast(pl.Int64, strict=False)
@@ -779,7 +794,9 @@ def pbp_with_second_chance(out: pl.DataFrame) -> pl.DataFrame:
         flagged = second_chance_plays(_plays_in_event_order(keep), league=SC_LEAGUE)
         flagged = flagged.with_columns(pl.col(_SC_GPN).alias("game_play_number")).drop(_SC_GPN)
     else:
-        flagged = second_chance_plays(out, league=SC_LEAGUE)
+        flagged = second_chance_plays(_hide_order_index(out), league=SC_LEAGUE)
+        if _SC_HIDDEN_ORDER in flagged.columns:
+            flagged = flagged.rename({_SC_HIDDEN_ORDER: "order_index"})
     # one dtype per id within the file: the offense id follows the frame's team_id (lossless)
     return flagged.with_columns(pl.col("offense_team_id").cast(out.schema["team_id"]))
 
