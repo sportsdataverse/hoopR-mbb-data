@@ -3,167 +3,167 @@ From https://github.com/sportsdataverse/hoopR-mbb-data
  * [new branch]        feat/second-chance-columns -> origin/feat/second-chance-columns
  * [new branch]        fix/second-chance-review -> origin/fix/second-chance-review
 ::group::mbb_data_build pbp 2027
-2026-12-10 12:38:45 [INFO] mbb_data_build: pbp 2027: per-game build starting -- 2123 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 250/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 500/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 750/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 1000/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 1250/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 1500/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 1750/2123 games collected
-2026-12-10 12:43:19 [INFO] mbb_data_build: pbp 2027: 2000/2123 games collected
-2026-12-10 12:46:03 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2027.parquet (40.4MB) + play_by_play_2027.rds (40.7MB), 1023083 rows x 142 cols; manifest n/a (not manifested)
-2026-12-10 12:46:03 [INFO] mbb_data_build: pbp 2027: done -- 1023083 rows from 2114/2123 games in 438.7s
-2026-12-10 12:46:03 [INFO] mbb_data_build: pbp 2027: season complete -- 1023083 rows
+2026-12-11 00:18:47 [INFO] mbb_data_build: pbp 2027: per-game build starting -- 2123 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 250/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 500/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 750/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 1000/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 1250/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 1500/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 1750/2123 games collected
+2026-12-11 00:23:24 [INFO] mbb_data_build: pbp 2027: 2000/2123 games collected
+2026-12-11 00:26:10 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2027.parquet (40.4MB) + play_by_play_2027.rds (40.7MB), 1023083 rows x 142 cols; manifest n/a (not manifested)
+2026-12-11 00:26:10 [INFO] mbb_data_build: pbp 2027: done -- 1023083 rows from 2114/2123 games in 443.3s
+2026-12-11 00:26:10 [INFO] mbb_data_build: pbp 2027: season complete -- 1023083 rows
 ::endgroup::
 ::group::mbb_data_build team_box 2027
-2026-12-10 12:46:08 [INFO] mbb_data_build: team_box 2027: per-game build starting -- 2123 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 250/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 500/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 750/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 1000/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 1250/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 1500/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 1750/2123 games collected
-2026-12-10 12:46:29 [INFO] mbb_data_build: team_box 2027: 2000/2123 games collected
-2026-12-10 12:46:30 [WARNING] mbb_data_build: team_box: 8 game(s) not in the built pbp; their second-chance columns are null
-2026-12-10 12:46:51 [INFO] mbb_data_build: wrote ..\mbb\team_box\parquet\team_box_2027.parquet (398.0KB) + team_box_2027.rds (481.6KB), 4244 rows x 88 cols; manifest n/a (not manifested)
-2026-12-10 12:47:00 [INFO] mbb_data_build: team_box 2027: unchanged on espn_mens_college_basketball_team_boxscores -- skipped
-2026-12-10 12:47:00 [INFO] mbb_data_build: team_box 2027: done -- 4244 rows from 2122/2123 games in 53.1s
-2026-12-10 12:47:00 [INFO] mbb_data_build: team_box 2027: season complete -- 4244 rows
-2026-12-10 12:47:01 [INFO] mbb_data_build: espn_mens_college_basketball_team_boxscores: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:26:14 [INFO] mbb_data_build: team_box 2027: per-game build starting -- 2123 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 250/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 500/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 750/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 1000/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 1250/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 1500/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 1750/2123 games collected
+2026-12-11 00:26:36 [INFO] mbb_data_build: team_box 2027: 2000/2123 games collected
+2026-12-11 00:26:37 [WARNING] mbb_data_build: team_box: 8 game(s) not in the built pbp; their second-chance columns are null
+2026-12-11 00:26:59 [INFO] mbb_data_build: wrote ..\mbb\team_box\parquet\team_box_2027.parquet (398.0KB) + team_box_2027.rds (481.6KB), 4244 rows x 88 cols; manifest n/a (not manifested)
+2026-12-11 00:27:03 [INFO] mbb_data_build: team_box 2027: unchanged on espn_mens_college_basketball_team_boxscores -- skipped
+2026-12-11 00:27:03 [INFO] mbb_data_build: team_box 2027: done -- 4244 rows from 2122/2123 games in 49.6s
+2026-12-11 00:27:03 [INFO] mbb_data_build: team_box 2027: season complete -- 4244 rows
+2026-12-11 00:27:04 [INFO] mbb_data_build: espn_mens_college_basketball_team_boxscores: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build player_box 2027
-2026-12-10 12:47:04 [INFO] mbb_data_build: player_box 2027: per-game build starting -- 2123 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 250/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 500/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 750/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 1000/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 1250/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 1500/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 1750/2123 games collected
-2026-12-10 12:47:28 [INFO] mbb_data_build: player_box 2027: 2000/2123 games collected
-2026-12-10 12:47:29 [WARNING] mbb_data_build: player_box: 9 game(s) not in the built pbp; their second-chance columns are null
-2026-12-10 12:47:58 [INFO] mbb_data_build: wrote ..\mbb\player_box\parquet\player_box_2027.parquet (1.4MB) + player_box_2027.rds (2.5MB), 66620 rows x 66 cols; manifest n/a (not manifested)
-2026-12-10 12:47:59 [INFO] mbb_data_build: player_box 2027: unchanged on espn_mens_college_basketball_player_boxscores -- skipped
-2026-12-10 12:47:59 [INFO] mbb_data_build: player_box 2027: done -- 66620 rows from 2123/2123 games in 54.7s
-2026-12-10 12:47:59 [INFO] mbb_data_build: player_box 2027: season complete -- 66620 rows
-2026-12-10 12:47:59 [INFO] mbb_data_build: espn_mens_college_basketball_player_boxscores: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:27:08 [INFO] mbb_data_build: player_box 2027: per-game build starting -- 2123 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 250/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 500/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 750/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 1000/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 1250/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 1500/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 1750/2123 games collected
+2026-12-11 00:27:32 [INFO] mbb_data_build: player_box 2027: 2000/2123 games collected
+2026-12-11 00:27:33 [WARNING] mbb_data_build: player_box: 9 game(s) not in the built pbp; their second-chance columns are null
+2026-12-11 00:28:02 [INFO] mbb_data_build: wrote ..\mbb\player_box\parquet\player_box_2027.parquet (1.4MB) + player_box_2027.rds (2.5MB), 66620 rows x 66 cols; manifest n/a (not manifested)
+2026-12-11 00:28:03 [INFO] mbb_data_build: player_box 2027: unchanged on espn_mens_college_basketball_player_boxscores -- skipped
+2026-12-11 00:28:03 [INFO] mbb_data_build: player_box 2027: done -- 66620 rows from 2123/2123 games in 55.8s
+2026-12-11 00:28:03 [INFO] mbb_data_build: player_box 2027: season complete -- 66620 rows
+2026-12-11 00:28:03 [INFO] mbb_data_build: espn_mens_college_basketball_player_boxscores: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build player_core 2027
-2026-12-10 12:48:02 [INFO] mbb_data_build: player_core 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:03:59 [INFO] mbb_data_build: wrote ..\mbb\player_core\parquet\player_core_2027.parquet (807.2KB) + player_core_2027.rds (855.6KB) + player_core_2027.csv (3.0MB), 11191 rows x 36 cols; manifest n/a (not manifested)
-2026-12-10 13:04:00 [INFO] mbb_data_build: player_core 2027: unchanged on espn_mens_college_basketball_player_core -- skipped
-2026-12-10 13:04:00 [INFO] mbb_data_build: player_core 2027: done -- 11191 rows in 957.3s
-2026-12-10 13:04:00 [INFO] mbb_data_build: player_core 2027: season complete -- 11191 rows
-2026-12-10 13:04:00 [INFO] mbb_data_build: espn_mens_college_basketball_player_core: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:28:07 [INFO] mbb_data_build: player_core 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:44:37 [INFO] mbb_data_build: wrote ..\mbb\player_core\parquet\player_core_2027.parquet (807.2KB) + player_core_2027.rds (855.6KB) + player_core_2027.csv (3.0MB), 11191 rows x 36 cols; manifest n/a (not manifested)
+2026-12-11 00:44:37 [INFO] mbb_data_build: player_core 2027: unchanged on espn_mens_college_basketball_player_core -- skipped
+2026-12-11 00:44:37 [INFO] mbb_data_build: player_core 2027: done -- 11191 rows in 990.8s
+2026-12-11 00:44:37 [INFO] mbb_data_build: player_core 2027: season complete -- 11191 rows
+2026-12-11 00:44:38 [INFO] mbb_data_build: espn_mens_college_basketball_player_core: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build schedules 2027
-2026-12-10 13:04:04 [INFO] mbb_data_build: schedules 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:04:07 [INFO] mbb_data_build: wrote ..\mbb\schedules\parquet\mbb_schedule_2027.parquet (871.4KB) + mbb_schedule_2027.rds (1.1MB) + mbb_schedule_2027.csv (16.5MB), 6153 rows x 88 cols; manifest n/a (not manifested)
-2026-12-10 13:04:08 [INFO] mbb_data_build: schedules 2027: unchanged on espn_mens_college_basketball_schedules -- skipped
-2026-12-10 13:04:08 [INFO] mbb_data_build: schedules 2027: done -- 6153 rows in 3.8s
-2026-12-10 13:04:08 [INFO] mbb_data_build: schedules 2027: season complete -- 6153 rows
-2026-12-10 13:04:08 [INFO] mbb_data_build: espn_mens_college_basketball_schedules: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:44:41 [INFO] mbb_data_build: schedules 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:44:44 [INFO] mbb_data_build: wrote ..\mbb\schedules\parquet\mbb_schedule_2027.parquet (871.4KB) + mbb_schedule_2027.rds (1.1MB) + mbb_schedule_2027.csv (16.5MB), 6153 rows x 88 cols; manifest n/a (not manifested)
+2026-12-11 00:44:44 [INFO] mbb_data_build: schedules 2027: unchanged on espn_mens_college_basketball_schedules -- skipped
+2026-12-11 00:44:44 [INFO] mbb_data_build: schedules 2027: done -- 6153 rows in 3.3s
+2026-12-11 00:44:44 [INFO] mbb_data_build: schedules 2027: season complete -- 6153 rows
+2026-12-11 00:44:45 [INFO] mbb_data_build: espn_mens_college_basketball_schedules: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build shots 2027
-2026-12-10 13:04:11 [INFO] mbb_data_build: shots 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:04:30 [INFO] mbb_data_build: wrote ..\mbb\shots\parquet\shots_2027.parquet (4.8MB) + shots_2027.rds (4.6MB) + shots_2027.csv (39.6MB), 339056 rows x 20 cols; manifest mbb_shots_in_data_repo.csv appended
-2026-12-10 13:04:31 [INFO] mbb_data_build: shots 2027: unchanged on espn_mens_college_basketball_shots -- skipped
-2026-12-10 13:04:31 [INFO] mbb_data_build: shots 2027: done -- 339056 rows in 19.4s
-2026-12-10 13:04:31 [INFO] mbb_data_build: shots 2027: season complete -- 339056 rows
-2026-12-10 13:04:31 [INFO] mbb_data_build: espn_mens_college_basketball_shots: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:44:48 [INFO] mbb_data_build: shots 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:45:07 [INFO] mbb_data_build: wrote ..\mbb\shots\parquet\shots_2027.parquet (4.8MB) + shots_2027.rds (4.6MB) + shots_2027.csv (39.6MB), 339056 rows x 20 cols; manifest mbb_shots_in_data_repo.csv appended
+2026-12-11 00:45:08 [INFO] mbb_data_build: shots 2027: unchanged on espn_mens_college_basketball_shots -- skipped
+2026-12-11 00:45:08 [INFO] mbb_data_build: shots 2027: done -- 339056 rows in 19.4s
+2026-12-11 00:45:08 [INFO] mbb_data_build: shots 2027: season complete -- 339056 rows
+2026-12-11 00:45:08 [INFO] mbb_data_build: espn_mens_college_basketball_shots: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build rosters 2027
-2026-12-10 13:04:34 [INFO] mbb_data_build: rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:05:52 [INFO] mbb_data_build: wrote ..\mbb\rosters\parquet\rosters_2027.parquet (1.0MB) + rosters_2027.rds (1.1MB) + rosters_2027.csv (4.7MB), 12702 rows x 36 cols; manifest mbb_rosters_in_data_repo.csv appended
-2026-12-10 13:05:53 [INFO] mbb_data_build: rosters 2027: unchanged on espn_mens_college_basketball_rosters -- skipped
-2026-12-10 13:05:53 [INFO] mbb_data_build: rosters 2027: done -- 12702 rows in 79.0s
-2026-12-10 13:05:53 [INFO] mbb_data_build: rosters 2027: season complete -- 12702 rows
-2026-12-10 13:05:54 [INFO] mbb_data_build: espn_mens_college_basketball_rosters: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:45:11 [INFO] mbb_data_build: rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 00:46:19 [INFO] mbb_data_build: wrote ..\mbb\rosters\parquet\rosters_2027.parquet (1.0MB) + rosters_2027.rds (1.1MB) + rosters_2027.csv (4.7MB), 12702 rows x 36 cols; manifest mbb_rosters_in_data_repo.csv appended
+2026-12-11 00:46:19 [INFO] mbb_data_build: rosters 2027: unchanged on espn_mens_college_basketball_rosters -- skipped
+2026-12-11 00:46:19 [INFO] mbb_data_build: rosters 2027: done -- 12702 rows in 67.9s
+2026-12-11 00:46:19 [INFO] mbb_data_build: rosters 2027: season complete -- 12702 rows
+2026-12-11 00:46:19 [INFO] mbb_data_build: espn_mens_college_basketball_rosters: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build player_season_stats 2027
-2026-12-10 13:05:58 [INFO] mbb_data_build: player_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:22:28 [INFO] mbb_data_build: wrote ..\mbb\player_season_stats\parquet\player_season_stats_2027.parquet (1.3MB) + player_season_stats_2027.rds (1.9MB) + player_season_stats_2027.csv (101.0MB), 510679 rows x 15 cols; manifest mbb_player_season_stats_in_data_repo.csv appended
-2026-12-10 13:22:28 [INFO] mbb_data_build: player_season_stats 2027: unchanged on espn_mens_college_basketball_player_season_stats -- skipped
-2026-12-10 13:22:28 [INFO] mbb_data_build: player_season_stats 2027: done -- 510679 rows in 990.8s
-2026-12-10 13:22:28 [INFO] mbb_data_build: player_season_stats 2027: season complete -- 510679 rows
-2026-12-10 13:22:29 [INFO] mbb_data_build: espn_mens_college_basketball_player_season_stats: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 00:46:23 [INFO] mbb_data_build: player_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 01:02:26 [INFO] mbb_data_build: wrote ..\mbb\player_season_stats\parquet\player_season_stats_2027.parquet (1.3MB) + player_season_stats_2027.rds (1.9MB) + player_season_stats_2027.csv (101.0MB), 510679 rows x 15 cols; manifest mbb_player_season_stats_in_data_repo.csv appended
+2026-12-11 01:02:26 [INFO] mbb_data_build: player_season_stats 2027: unchanged on espn_mens_college_basketball_player_season_stats -- skipped
+2026-12-11 01:02:26 [INFO] mbb_data_build: player_season_stats 2027: done -- 510679 rows in 963.5s
+2026-12-11 01:02:26 [INFO] mbb_data_build: player_season_stats 2027: season complete -- 510679 rows
+2026-12-11 01:02:27 [INFO] mbb_data_build: espn_mens_college_basketball_player_season_stats: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build team_season_stats 2027
-2026-12-10 13:22:32 [INFO] mbb_data_build: team_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:23:31 [INFO] mbb_data_build: wrote ..\mbb\team_season_stats\parquet\team_season_stats_2027.parquet (235.5KB) + team_season_stats_2027.rds (312.6KB) + team_season_stats_2027.csv (10.0MB), 51282 rows x 16 cols; manifest mbb_team_season_stats_in_data_repo.csv appended
-2026-12-10 13:23:32 [INFO] mbb_data_build: team_season_stats 2027: unchanged on espn_mens_college_basketball_team_season_stats -- skipped
-2026-12-10 13:23:32 [INFO] mbb_data_build: team_season_stats 2027: done -- 51282 rows in 59.5s
-2026-12-10 13:23:32 [INFO] mbb_data_build: team_season_stats 2027: season complete -- 51282 rows
-2026-12-10 13:23:32 [INFO] mbb_data_build: espn_mens_college_basketball_team_season_stats: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:02:30 [INFO] mbb_data_build: team_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 01:03:29 [INFO] mbb_data_build: wrote ..\mbb\team_season_stats\parquet\team_season_stats_2027.parquet (235.5KB) + team_season_stats_2027.rds (312.6KB) + team_season_stats_2027.csv (10.0MB), 51282 rows x 16 cols; manifest mbb_team_season_stats_in_data_repo.csv appended
+2026-12-11 01:03:29 [INFO] mbb_data_build: team_season_stats 2027: unchanged on espn_mens_college_basketball_team_season_stats -- skipped
+2026-12-11 01:03:29 [INFO] mbb_data_build: team_season_stats 2027: done -- 51282 rows in 59.4s
+2026-12-11 01:03:29 [INFO] mbb_data_build: team_season_stats 2027: season complete -- 51282 rows
+2026-12-11 01:03:30 [INFO] mbb_data_build: espn_mens_college_basketball_team_season_stats: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build standings 2027
-2026-12-10 13:23:35 [INFO] mbb_data_build: standings 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:23:38 [INFO] mbb_data_build: wrote ..\mbb\standings\parquet\standings_2027.parquet (92.3KB) + standings_2027.rds (128.4KB) + standings_2027.csv (7.2MB), 30660 rows x 24 cols; manifest mbb_standings_in_data_repo.csv appended
-2026-12-10 13:23:38 [INFO] mbb_data_build: standings 2027: unchanged on espn_mens_college_basketball_standings -- skipped
-2026-12-10 13:23:38 [INFO] mbb_data_build: standings 2027: done -- 30660 rows in 2.7s
-2026-12-10 13:23:38 [INFO] mbb_data_build: standings 2027: season complete -- 30660 rows
-2026-12-10 13:23:39 [INFO] mbb_data_build: espn_mens_college_basketball_standings: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:03:33 [INFO] mbb_data_build: standings 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 01:03:35 [INFO] mbb_data_build: wrote ..\mbb\standings\parquet\standings_2027.parquet (92.3KB) + standings_2027.rds (128.4KB) + standings_2027.csv (7.2MB), 30660 rows x 24 cols; manifest mbb_standings_in_data_repo.csv appended
+2026-12-11 01:03:36 [INFO] mbb_data_build: standings 2027: unchanged on espn_mens_college_basketball_standings -- skipped
+2026-12-11 01:03:36 [INFO] mbb_data_build: standings 2027: done -- 30660 rows in 2.5s
+2026-12-11 01:03:36 [INFO] mbb_data_build: standings 2027: season complete -- 30660 rows
+2026-12-11 01:03:36 [INFO] mbb_data_build: espn_mens_college_basketball_standings: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build game_rosters 2027
-2026-12-10 13:23:42 [INFO] mbb_data_build: game_rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:26:52 [INFO] mbb_data_build: wrote ..\mbb\game_rosters\parquet\game_rosters_2027.parquet (1.1MB) + game_rosters_2027.rds (3.0MB) + game_rosters_2027.csv (16.4MB), 66620 rows x 22 cols; manifest mbb_game_rosters_in_data_repo.csv appended
-2026-12-10 13:26:53 [INFO] mbb_data_build: game_rosters 2027: unchanged on espn_mens_college_basketball_game_rosters -- skipped
-2026-12-10 13:26:53 [INFO] mbb_data_build: game_rosters 2027: done -- 66620 rows in 191.3s
-2026-12-10 13:26:53 [INFO] mbb_data_build: game_rosters 2027: season complete -- 66620 rows
-2026-12-10 13:26:54 [INFO] mbb_data_build: espn_mens_college_basketball_game_rosters: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:03:39 [INFO] mbb_data_build: game_rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 01:06:50 [INFO] mbb_data_build: wrote ..\mbb\game_rosters\parquet\game_rosters_2027.parquet (1.1MB) + game_rosters_2027.rds (3.0MB) + game_rosters_2027.csv (16.4MB), 66620 rows x 22 cols; manifest mbb_game_rosters_in_data_repo.csv appended
+2026-12-11 01:06:50 [INFO] mbb_data_build: game_rosters 2027: unchanged on espn_mens_college_basketball_game_rosters -- skipped
+2026-12-11 01:06:50 [INFO] mbb_data_build: game_rosters 2027: done -- 66620 rows in 191.1s
+2026-12-11 01:06:50 [INFO] mbb_data_build: game_rosters 2027: season complete -- 66620 rows
+2026-12-11 01:06:51 [INFO] mbb_data_build: espn_mens_college_basketball_game_rosters: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build officials 2027
-2026-12-10 13:26:57 [INFO] mbb_data_build: officials 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-10 13:27:09 [INFO] mbb_data_build: wrote ..\mbb\officials\parquet\officials_2027.parquet (43.1KB) + officials_2027.rds (45.9KB) + officials_2027.csv (333.9KB), 6207 rows x 7 cols; manifest mbb_officials_in_data_repo.csv appended
-2026-12-10 13:27:10 [INFO] mbb_data_build: officials 2027: unchanged on espn_mens_college_basketball_officials -- skipped
-2026-12-10 13:27:10 [INFO] mbb_data_build: officials 2027: done -- 6207 rows in 13.0s
-2026-12-10 13:27:10 [INFO] mbb_data_build: officials 2027: season complete -- 6207 rows
-2026-12-10 13:27:10 [INFO] mbb_data_build: espn_mens_college_basketball_officials: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:06:54 [INFO] mbb_data_build: officials 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-11 01:07:08 [INFO] mbb_data_build: wrote ..\mbb\officials\parquet\officials_2027.parquet (43.1KB) + officials_2027.rds (45.9KB) + officials_2027.csv (333.9KB), 6207 rows x 7 cols; manifest mbb_officials_in_data_repo.csv appended
+2026-12-11 01:07:09 [INFO] mbb_data_build: officials 2027: unchanged on espn_mens_college_basketball_officials -- skipped
+2026-12-11 01:07:09 [INFO] mbb_data_build: officials 2027: done -- 6207 rows in 14.6s
+2026-12-11 01:07:09 [INFO] mbb_data_build: officials 2027: season complete -- 6207 rows
+2026-12-11 01:07:09 [INFO] mbb_data_build: espn_mens_college_basketball_officials: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build team_crosswalk 2027
-2026-12-10 13:27:13 [INFO] mbb_data_build: team_crosswalk 2027: season-level build starting (raw=None via disk)
-2026-12-10 13:27:24 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_team_crosswalk_2027.parquet (52.6KB) + mbb_team_crosswalk_2027.rds (26.2KB), 365 rows x 27 cols; manifest mbb_team_crosswalk_in_data_repo.csv appended
-2026-12-10 13:27:24 [INFO] mbb_data_build: team_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
-2026-12-10 13:27:24 [INFO] mbb_data_build: team_crosswalk 2027: done -- 365 rows in 10.8s
-2026-12-10 13:27:24 [INFO] mbb_data_build: team_crosswalk 2027: season complete -- 365 rows
-2026-12-10 13:27:25 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:07:13 [INFO] mbb_data_build: team_crosswalk 2027: season-level build starting (raw=None via disk)
+2026-12-11 01:07:20 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_team_crosswalk_2027.parquet (52.6KB) + mbb_team_crosswalk_2027.rds (26.2KB), 365 rows x 27 cols; manifest mbb_team_crosswalk_in_data_repo.csv appended
+2026-12-11 01:07:21 [INFO] mbb_data_build: team_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
+2026-12-11 01:07:21 [INFO] mbb_data_build: team_crosswalk 2027: done -- 365 rows in 8.5s
+2026-12-11 01:07:21 [INFO] mbb_data_build: team_crosswalk 2027: season complete -- 365 rows
+2026-12-11 01:07:21 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build schedule_crosswalk 2027
-2026-12-10 13:27:28 [INFO] mbb_data_build: schedule_crosswalk 2027: season-level build starting (raw=None via disk)
-2026-12-10 13:28:25 [INFO] mbb_data_build: schedule_crosswalk 2027: bart_winner filled from ESPN on 1013 rows
-2026-12-10 13:28:25 [WARNING] mbb_data_build: KenPom team_schedules 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\team_schedules\csv\team_schedules_2027.csv; kp ids left null
-2026-12-10 13:28:25 [INFO] mbb_data_build: mbb_schedule_crosswalk 2027: kp_game_id carried forward 5863 (now 5863/6126)
-2026-12-10 13:28:25 [INFO] mbb_data_build: schedule_crosswalk 2027: yahoo_game_id carried forward 7
-2026-12-10 13:28:25 [INFO] mbb_data_build: schedule_crosswalk 2027: fox_game_id carried forward 2
-2026-12-10 13:28:26 [INFO] mbb_data_build: schedule_crosswalk 2027: ncaa_contest_id 2109/6126 (pair 1692, single-team 417; NCAA contests 2126)
-2026-12-10 13:28:26 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_schedule_crosswalk_2027.parquet (165.2KB) + mbb_schedule_crosswalk_2027.rds (170.5KB), 6126 rows x 15 cols; manifest mbb_schedule_crosswalk_in_data_repo.csv appended
-2026-12-10 13:28:27 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_2027.rds (170.5KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
-2026-12-10 13:28:29 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_2027.rds -> mbb_crosswalk (asset 1/4)
-2026-12-10 13:28:29 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_2027.csv (764.0KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
-2026-12-10 13:28:32 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_2027.csv -> mbb_crosswalk (asset 2/4)
-2026-12-10 13:28:32 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_in_data_repo.csv (1.3KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
-2026-12-10 13:28:33 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_in_data_repo.csv -> mbb_crosswalk (asset 3/4)
-2026-12-10 13:28:33 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_2027.parquet (165.2KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
-2026-12-10 13:28:36 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_2027.parquet -> mbb_crosswalk (asset 4/4)
-2026-12-10 13:28:44 [INFO] mbb_data_build: stamped mbb_crosswalk with timestamp.txt, timestamp.json, package_function.txt, package_function.json
-2026-12-10 13:28:44 [INFO] mbb_data_build: schedule_crosswalk 2027: done -- 6126 rows in 75.8s
-2026-12-10 13:28:44 [INFO] mbb_data_build: schedule_crosswalk 2027: season complete -- 6126 rows
-2026-12-10 13:28:44 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:07:25 [INFO] mbb_data_build: schedule_crosswalk 2027: season-level build starting (raw=None via disk)
+2026-12-11 01:08:12 [INFO] mbb_data_build: schedule_crosswalk 2027: bart_winner filled from ESPN on 1013 rows
+2026-12-11 01:08:12 [WARNING] mbb_data_build: KenPom team_schedules 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\team_schedules\csv\team_schedules_2027.csv; kp ids left null
+2026-12-11 01:08:12 [INFO] mbb_data_build: mbb_schedule_crosswalk 2027: kp_game_id carried forward 5879 (now 5879/6126)
+2026-12-11 01:08:12 [INFO] mbb_data_build: schedule_crosswalk 2027: yahoo_game_id carried forward 7
+2026-12-11 01:08:12 [INFO] mbb_data_build: schedule_crosswalk 2027: fox_game_id carried forward 2
+2026-12-11 01:08:13 [INFO] mbb_data_build: schedule_crosswalk 2027: ncaa_contest_id 2109/6126 (pair 1692, single-team 417; NCAA contests 2126)
+2026-12-11 01:08:13 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_schedule_crosswalk_2027.parquet (165.2KB) + mbb_schedule_crosswalk_2027.rds (170.5KB), 6126 rows x 15 cols; manifest mbb_schedule_crosswalk_in_data_repo.csv appended
+2026-12-11 01:08:14 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_2027.rds (170.5KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
+2026-12-11 01:08:15 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_2027.rds -> mbb_crosswalk (asset 1/4)
+2026-12-11 01:08:15 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_2027.csv (764.1KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
+2026-12-11 01:08:17 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_2027.csv -> mbb_crosswalk (asset 2/4)
+2026-12-11 01:08:17 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_in_data_repo.csv (1.3KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
+2026-12-11 01:08:19 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_in_data_repo.csv -> mbb_crosswalk (asset 3/4)
+2026-12-11 01:08:19 [INFO] mbb_data_build: uploading mbb_schedule_crosswalk_2027.parquet (165.2KB) -> sportsdataverse/sportsdataverse-data:mbb_crosswalk
+2026-12-11 01:08:21 [INFO] mbb_data_build: uploaded mbb_schedule_crosswalk_2027.parquet -> mbb_crosswalk (asset 4/4)
+2026-12-11 01:08:28 [INFO] mbb_data_build: stamped mbb_crosswalk with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-11 01:08:28 [INFO] mbb_data_build: schedule_crosswalk 2027: done -- 6126 rows in 63.1s
+2026-12-11 01:08:28 [INFO] mbb_data_build: schedule_crosswalk 2027: season complete -- 6126 rows
+2026-12-11 01:08:28 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build player_crosswalk 2027
-2026-12-10 13:28:47 [INFO] mbb_data_build: player_crosswalk 2027: season-level build starting (raw=None via disk)
-2026-12-10 13:30:29 [WARNING] mbb_data_build: KenPom players 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\players\csv\players_2027.csv; kp ids left null
-2026-12-10 13:30:29 [INFO] mbb_data_build: mbb_player_crosswalk 2027: kp_player_id carried forward 4567 (now 4567/5578)
-2026-12-10 13:30:29 [INFO] mbb_data_build: player_crosswalk 2027: yahoo_player_id carried forward 5502
-2026-12-10 13:30:29 [INFO] mbb_data_build: player_crosswalk 2027: fox_athlete_id carried forward 2
-2026-12-10 13:30:29 [INFO] mbb_data_build: player_crosswalk 2027: ncaa_player_id 5541/5578 (NCAA aliases for the season 5577)
-2026-12-10 13:30:30 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_player_crosswalk_2027.parquet (269.1KB) + mbb_player_crosswalk_2027.rds (272.3KB), 5578 rows x 19 cols; manifest mbb_player_crosswalk_in_data_repo.csv appended
-2026-12-10 13:30:30 [INFO] mbb_data_build: player_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
-2026-12-10 13:30:30 [INFO] mbb_data_build: player_crosswalk 2027: done -- 5578 rows in 102.9s
-2026-12-10 13:30:30 [INFO] mbb_data_build: player_crosswalk 2027: season complete -- 5578 rows
-2026-12-10 13:30:31 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
+2026-12-11 01:08:32 [INFO] mbb_data_build: player_crosswalk 2027: season-level build starting (raw=None via disk)
+2026-12-11 01:09:32 [WARNING] mbb_data_build: KenPom players 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\players\csv\players_2027.csv; kp ids left null
+2026-12-11 01:09:32 [INFO] mbb_data_build: mbb_player_crosswalk 2027: kp_player_id carried forward 4573 (now 4573/5578)
+2026-12-11 01:09:32 [INFO] mbb_data_build: player_crosswalk 2027: yahoo_player_id carried forward 5503
+2026-12-11 01:09:32 [INFO] mbb_data_build: player_crosswalk 2027: fox_athlete_id carried forward 2
+2026-12-11 01:09:32 [INFO] mbb_data_build: player_crosswalk 2027: ncaa_player_id 5541/5578 (NCAA aliases for the season 5577)
+2026-12-11 01:09:33 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_player_crosswalk_2027.parquet (269.1KB) + mbb_player_crosswalk_2027.rds (272.4KB), 5578 rows x 19 cols; manifest mbb_player_crosswalk_in_data_repo.csv appended
+2026-12-11 01:09:33 [INFO] mbb_data_build: player_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
+2026-12-11 01:09:33 [INFO] mbb_data_build: player_crosswalk 2027: done -- 5578 rows in 61.4s
+2026-12-11 01:09:33 [INFO] mbb_data_build: player_crosswalk 2027: season complete -- 5578 rows
+2026-12-11 01:09:34 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::wp_enrich 2027
 D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_team_ratings.py:290: RatingsConvergenceWarning: iterative_opponent_adjust: adj_net still moving after 100 iterations for 489 of 548 teams (largest last change 36.5, tol 0.0001); returning the last iterate (season 2027)
@@ -172,10 +172,11 @@ D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\m
   core = iterative_opponent_adjust(
 D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_team_ratings.py:290: RatingsConvergenceWarning: iterative_opponent_adjust: adj_net still moving after 100 iterations for 4 of 4 teams (largest last change 22.9, tol 0.0001); returning the last iterate (season 2027)
   core = iterative_opponent_adjust(
-2026-12-10 13:33:14 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2027.parquet (40.0MB) + play_by_play_2027.rds (40.2MB), 1023083 rows x 144 cols; manifest n/a (not manifested)
-2026-12-10 13:33:14 [INFO] mbb_data_build: pbp 2027: WP contract ok -- finite rates {'pregame_home_prob': 1.0, 'home_win_prob': 1.0}
-2026-12-10 13:33:17 [INFO] mbb_data_build: pbp 2027: unchanged on espn_mens_college_basketball_pbp -- skipped
-2026-12-10 13:33:17 [INFO] mbb_data_build: wp mens 2027: published parquet+csv+rds with ['pregame_home_prob', 'home_win_prob'] (1023083 rows)
+2026-12-11 01:12:18 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2027.parquet (40.0MB) + play_by_play_2027.rds (40.2MB), 1023083 rows x 144 cols; manifest n/a (not manifested)
+2026-12-11 01:12:19 [INFO] mbb_data_build: pbp 2027: WP contract ok -- finite rates {'pregame_home_prob': 1.0, 'home_win_prob': 1.0}
+2026-12-11 01:12:21 [INFO] mbb_data_build: pbp 2027: unchanged on espn_mens_college_basketball_pbp -- skipped
+2026-12-11 01:12:21 [INFO] mbb_data_build: wp mens 2027: published parquet+csv+rds with ['pregame_home_prob', 'home_win_prob'] (1023083 rows)
 ::endgroup::
 season 2027 EXIT=0
-pushed: MBB Data Updated (Start: 2027 End: 2027) (attempt 1)
+push rejected (attempt 1); syncing with origin
+pushed: MBB Data Updated (Start: 2027 End: 2027) (attempt 2)
