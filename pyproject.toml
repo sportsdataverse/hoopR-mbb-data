@@ -33,7 +33,7 @@ docs = [
 # the order was diffed at 5c82945c (sdv-py #1482, #1493), re-pinned to 0373295 (#1498), then to
 # a086acc5 to keep main's release columns (#1524, #1528; additive, they follow order_index).
 # Move the pin deliberately; a commit that changes the order needs a re-diff before it publishes.
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "6ea18e6e1bf2c8356656e2198d5fb67c4cd549ec" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "f24a908be733e16f1642d6e6d83aa2db457d1a35" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
