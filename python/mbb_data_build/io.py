@@ -39,6 +39,11 @@ PARQUET_WRITE_OPTS = {"compression": "zstd", "compression_level": 19, "row_group
 GIT_FILE_LIMIT = 100 * 1024 * 1024  # GitHub rejects pushes of files over 100 MiB
 GIT_FILE_WARN = 90 * 1024 * 1024  # warn before a growing season reaches the limit
 
+
+class FileTooLargeError(ValueError):
+    """The parquet would exceed ``GIT_FILE_LIMIT``; the tree file was not replaced."""
+
+
 log = get_logger()
 
 
@@ -104,7 +109,7 @@ def write_dataset(
     dataset/season; return the written paths.
 
     Raises:
-        ValueError: the parquet would exceed ``GIT_FILE_LIMIT``; nothing is written.
+        FileTooLargeError: the parquet would exceed ``GIT_FILE_LIMIT``; nothing is written.
     """
     # Strict: a non-numeric id is a parser bug, not something to null out.
     df = df.with_columns(pl.col(c).cast(pl.Int32) for c in spec.int32_ids if c in df.columns)
@@ -115,13 +120,15 @@ def write_dataset(
     pq = pq_dir / f"{spec.stem}_{season}.parquet"
     # Temp + size check + os.replace: an oversized file must never reach the tree,
     # because the daily processor commits the tree whatever the build's exit code.
+    for stale in pq_dir.glob(f"{pq.name}.*.tmp"):  # left by a killed run (OOM, SIGKILL)
+        stale.unlink(missing_ok=True)
     tmp = pq.with_name(f"{pq.name}.{os.getpid()}.tmp")  # per-process: no shared temp
     try:
         df.write_parquet(tmp, **PARQUET_WRITE_OPTS)
         size = tmp.stat().st_size
         if size > GIT_FILE_LIMIT:
             # Fail here, not three push retries later at GH001 (MBB 2026 pbp, 2026-12-11).
-            raise ValueError(
+            raise FileTooLargeError(
                 f"{pq.name} would be {size:,} bytes, over GitHub's {GIT_FILE_LIMIT:,}-byte "
                 "file limit; the previous file is left in place. Split the season's file "
                 "or ship it release-only: a higher zstd level gains <0.1%."

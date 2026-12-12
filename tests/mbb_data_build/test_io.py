@@ -93,7 +93,7 @@ def test_parquet_over_git_file_limit_raises_and_keeps_previous_file(tmp_path, mo
     before = (pq.read_bytes(), rds.read_bytes())
 
     monkeypatch.setattr(io, "GIT_FILE_LIMIT", 10)
-    with pytest.raises(ValueError, match="over GitHub's 10-byte file limit"):
+    with pytest.raises(io.FileTooLargeError, match="over GitHub's 10-byte file limit"):
         io.write_dataset(pl.DataFrame({"game_id": [1, 2, 3]}), spec, 2025, base=tmp_path)
     # the daily processor commits the tree on failure too: nothing new may land
     assert (pq.read_bytes(), rds.read_bytes()) == before
@@ -116,3 +116,14 @@ def test_interrupted_parquet_write_leaves_no_tmp_and_keeps_previous_file(tmp_pat
         io.write_dataset(pl.DataFrame({"game_id": [1, 2]}), spec, 2025, base=tmp_path)
     assert pq.read_bytes() == before
     assert not list(pq.parent.glob("*.tmp"))
+
+
+def test_stale_tmp_from_a_killed_run_is_removed(tmp_path):
+    spec = REGISTRY["pbp"]
+    pq_dir = tmp_path / "pbp" / "parquet"
+    pq_dir.mkdir(parents=True)
+    stale = pq_dir / "play_by_play_2025.parquet.99999.tmp"
+    stale.write_bytes(b"partial")
+    io.write_dataset(pl.DataFrame({"game_id": [1]}), spec, 2025, base=tmp_path)
+    assert not stale.exists()
+    assert (pq_dir / "play_by_play_2025.parquet").exists()

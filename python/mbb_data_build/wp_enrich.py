@@ -177,7 +177,7 @@ def enrich_and_publish(
 
     try:
         io.write_dataset(frame, spec, season, base=base)
-    except ValueError as exc:  # over git's file limit; the previous tree file is kept
+    except io.FileTooLargeError as exc:  # the previous tree file is kept
         log.error("wp %s %s: %s; pbp NOT published this run", league, season, exc)
         return False
     try:
