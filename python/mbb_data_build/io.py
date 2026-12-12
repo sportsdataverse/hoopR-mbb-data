@@ -115,7 +115,7 @@ def write_dataset(
     pq = pq_dir / f"{spec.stem}_{season}.parquet"
     # Temp + size check + os.replace: an oversized file must never reach the tree,
     # because the daily processor commits the tree whatever the build's exit code.
-    tmp = pq.with_name(pq.name + ".tmp")
+    tmp = pq.with_name(f"{pq.name}.{os.getpid()}.tmp")  # per-process: no shared temp
     try:
         df.write_parquet(tmp, **PARQUET_WRITE_OPTS)
         size = tmp.stat().st_size
