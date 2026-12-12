@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import polars as pl
 import pytest
 from mbb_data_build import io
@@ -95,4 +97,22 @@ def test_parquet_over_git_file_limit_raises_and_keeps_previous_file(tmp_path, mo
         io.write_dataset(pl.DataFrame({"game_id": [1, 2, 3]}), spec, 2025, base=tmp_path)
     # the daily processor commits the tree on failure too: nothing new may land
     assert (pq.read_bytes(), rds.read_bytes()) == before
+    assert not list(pq.parent.glob("*.tmp"))
+
+
+def test_interrupted_parquet_write_leaves_no_tmp_and_keeps_previous_file(tmp_path, monkeypatch):
+    # *.tmp is gitignored too, but a crash mid-write must not leave a partial file
+    spec = REGISTRY["pbp"]
+    io.write_dataset(pl.DataFrame({"game_id": [1]}), spec, 2025, base=tmp_path)
+    pq = tmp_path / "pbp" / "parquet" / "play_by_play_2025.parquet"
+    before = pq.read_bytes()
+
+    def boom(self, f, **kw):
+        Path(f).write_bytes(b"partial")
+        raise OSError("disk full")
+
+    monkeypatch.setattr(pl.DataFrame, "write_parquet", boom)
+    with pytest.raises(OSError, match="disk full"):
+        io.write_dataset(pl.DataFrame({"game_id": [1, 2]}), spec, 2025, base=tmp_path)
+    assert pq.read_bytes() == before
     assert not list(pq.parent.glob("*.tmp"))

@@ -44,3 +44,5 @@ mbb/*/rds/
 **/.pytest_cache/
 .venv/
 **/.venv/
+# io.py atomic-write temps (parquet, manifest csv): never commit a partial file
+*.tmp
