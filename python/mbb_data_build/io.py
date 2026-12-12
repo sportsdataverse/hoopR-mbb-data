@@ -31,6 +31,13 @@ from mbb_data_build.config import (
 
 _LEAGUE = "mbb"
 
+# Polars' default zstd level wrote the full-season 2026 pbp (wp-enriched, 2.9M rows x
+# 164 cols) at 121 MB, past git's 100 MiB push limit (GH001). Level 19 + 1M-row groups
+# writes it at 94.8 MB with identical data, ~19 s per write; level 22 saves <0.1% and
+# takes twice as long.
+PARQUET_WRITE_OPTS = {"compression": "zstd", "compression_level": 19, "row_group_size": 1_000_000}
+GIT_FILE_LIMIT = 100 * 1024 * 1024  # GitHub rejects pushes of files over 100 MiB
+
 log = get_logger()
 
 
@@ -93,7 +100,11 @@ def write_dataset(
     df: pl.DataFrame, spec: DatasetSpec, season: int, *, base: str | Path = "mbb"
 ) -> list[Path]:
     """Write parquet (+ csv when ``spec.write_tree_csv``) + manifest for one
-    dataset/season; return the written paths."""
+    dataset/season; return the written paths.
+
+    Raises:
+        ValueError: the parquet would exceed ``GIT_FILE_LIMIT``; nothing is written.
+    """
     # Strict: a non-numeric id is a parser bug, not something to null out.
     df = df.with_columns(pl.col(c).cast(pl.Int32) for c in spec.int32_ids if c in df.columns)
     base = Path(base)
@@ -101,7 +112,20 @@ def write_dataset(
     pq_dir = root / "parquet"
     pq_dir.mkdir(parents=True, exist_ok=True)
     pq = pq_dir / f"{spec.stem}_{season}.parquet"
-    df.write_parquet(pq)
+    # Temp + size check + os.replace: an oversized file must never reach the tree,
+    # because the daily processor commits the tree whatever the build's exit code.
+    tmp = pq.with_name(pq.name + ".tmp")
+    df.write_parquet(tmp, **PARQUET_WRITE_OPTS)
+    size = tmp.stat().st_size
+    if size > GIT_FILE_LIMIT:
+        tmp.unlink()
+        # Fail here, not three push retries later at GH001 (MBB 2026 pbp, 2026-12-11).
+        raise ValueError(
+            f"{pq.name} would be {size:,} bytes, over GitHub's {GIT_FILE_LIMIT:,}-byte "
+            "file limit; the previous file is left in place. Split the season's file "
+            "or ship it release-only: a higher zstd level gains <0.1%."
+        )
+    os.replace(tmp, pq)
     paths = [pq]
 
     # .rds is hoopR::load_mbb_*'s ONLY read path -- written natively here, in

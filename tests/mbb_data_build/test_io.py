@@ -1,4 +1,5 @@
 import polars as pl
+import pytest
 from mbb_data_build import io
 from mbb_data_build.config import REGISTRY
 
@@ -56,3 +57,42 @@ def test_manifest_is_an_append_log_with_source_endpoint(tmp_path):
         ]
         * 2
     )
+
+
+def test_parquet_is_zstd19_with_1m_row_groups(tmp_path, monkeypatch):
+    # NM-0391: the default zstd level put the full-season pbp over git's 100 MiB limit.
+    import pyarrow.parquet as pq
+
+    seen = []
+    real = pl.DataFrame.write_parquet
+    monkeypatch.setattr(
+        pl.DataFrame, "write_parquet", lambda self, f, **kw: seen.append(kw) or real(self, f, **kw)
+    )
+    df = pl.DataFrame({"n": list(range(2_500_000)), "x": [1.5] * 2_500_000})
+    paths = io.write_dataset(df, REGISTRY["pbp"], 2025, base=tmp_path)
+    (path,) = [p for p in paths if p.suffix == ".parquet"]
+    # parquet metadata does not record the zstd level, so assert what was asked for
+    assert seen == [{"compression": "zstd", "compression_level": 19, "row_group_size": 1_000_000}]
+    meta = pq.ParquetFile(path).metadata
+    assert [meta.row_group(i).num_rows for i in range(meta.num_row_groups)] == [
+        1_000_000,
+        1_000_000,
+        500_000,
+    ]
+    assert pl.read_parquet(path).equals(df)
+    assert not list(path.parent.glob("*.tmp"))
+
+
+def test_parquet_over_git_file_limit_raises_and_keeps_previous_file(tmp_path, monkeypatch):
+    spec = REGISTRY["pbp"]
+    io.write_dataset(pl.DataFrame({"game_id": [1]}), spec, 2025, base=tmp_path)
+    pq = tmp_path / "pbp" / "parquet" / "play_by_play_2025.parquet"
+    rds = tmp_path / "pbp" / "rds" / "play_by_play_2025.rds"
+    before = (pq.read_bytes(), rds.read_bytes())
+
+    monkeypatch.setattr(io, "GIT_FILE_LIMIT", 10)
+    with pytest.raises(ValueError, match="over GitHub's 10-byte file limit"):
+        io.write_dataset(pl.DataFrame({"game_id": [1, 2, 3]}), spec, 2025, base=tmp_path)
+    # the daily processor commits the tree on failure too: nothing new may land
+    assert (pq.read_bytes(), rds.read_bytes()) == before
+    assert not list(pq.parent.glob("*.tmp"))
