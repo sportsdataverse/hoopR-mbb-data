@@ -112,6 +112,8 @@ def test_bart_winner_never_overwrites_torvik(tmp_path):
 def test_schedule_crosswalk_without_a_snapshot_still_fetches_live(monkeypatch, tmp_path):
     seen = {}
     monkeypatch.setattr(sdv_mbb, "mbb_schedule_crosswalk", _capture(seen))
+    # An empty snapshot dir, not a season assumed missing: 79beb550 committed 2008-2013.
+    monkeypatch.setattr(torvik_snapshot, "ROOT", tmp_path / "torvik")
     with pytest.raises(_Stop):
         reshapers.schedule_crosswalk_builder(2010, raw_root=None, base=tmp_path)
     assert "bart" not in seen and "bart_games" not in seen
