@@ -322,6 +322,9 @@ do
         # Commit whatever datasets succeeded even if one step errored -- the
         # per-dataset error handling keeps partial output usable.
         # Load-bearing subject: downstream tooling parses the years out of it.
+        # Owner, 2026-12-13: warn, never fail, once a pbp parquet passes 97 MiB, the
+        # point to split the season file before GitHub's 100 MiB limit refuses the push.
+        find mbb/pbp -name '*.parquet' -size +97M -exec printf '::warning ::%s is over 97 MiB (GitHub refuses 100 MiB): split the season file\n' {} \; 2>/dev/null || true
         sdv_commit_push "MBB Data Updated (Start: $i End: $i)" mbb . || echo 1 > "/tmp/_push_rc_${i}"
     } 2>&1 | tee "$TMPLOG"
     # A pipeline stage is a subshell: a return code set inside the tee'd block is lost, so
