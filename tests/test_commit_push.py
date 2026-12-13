@@ -50,7 +50,7 @@ i=t$$; PUSH_RC=0
 {body}
 {{
 {_line(sh, PUSH_MARK)}
-}} 2>&1 | tee out.log
+}} 2>&1 | tee ../out.log  # outside the repo, like the processor's /tmp log
 {_line(sh, READBACK_MARK)}
 echo "PUSH_RC=$PUSH_RC"
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/main)" ] && echo HEAD_AT_ORIGIN
@@ -111,3 +111,30 @@ echo a1 > {TREE}/a
     assert "PUSH_RC=1" in out, out
     assert "LOG_RC=0" in out and "NEXT_RC=0" in out, out  # later pushes land, rebased
     assert "REMOTE_A=a_other" in out and "REMOTE_B=b_other" in out, out  # nothing reverted
+
+
+def test_a_pbp_parquet_over_97_mib_warns_without_failing(tmp_path):
+    sh = SH.read_text(encoding="utf-8")
+    # after the last pbp writer (wp_enrich), before the tree push
+    assert sh.index("_model_03_wp_enrich -s") < sh.index("-size +97M") < sh.index(PUSH_MARK)
+    line = _line(sh, "-size +97M")
+    pbp = tmp_path / TREE / "pbp" / "parquet"
+    pbp.mkdir(parents=True)
+    for name, size in (("big", 97 * 2**20 + 1), ("at_limit", 97 * 2**20)):
+        with open(pbp / f"play_by_play_{name}.parquet", "wb") as f:
+            f.truncate(size)
+    for cwd in (tmp_path, pbp):  # with and without the tree: a missing dir is not an error
+        r = subprocess.run(
+            [BASH, "-c", f"set -euo pipefail\n{line}\necho DONE"],
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=60,
+        )
+        assert r.returncode == 0 and "DONE" in r.stdout, r.stdout + r.stderr
+    out = subprocess.run([BASH, "-c", line], cwd=tmp_path, capture_output=True, text=True)
+    warned = out.stdout.splitlines()
+    assert warned == [
+        f"::warning ::{TREE}/pbp/parquet/play_by_play_big.parquet is over 97 MiB"
+        " (GitHub refuses 100 MiB): split the season file"
+    ]
