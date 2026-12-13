@@ -114,7 +114,10 @@ echo a1 > {TREE}/a
 
 
 def test_a_pbp_parquet_over_97_mib_warns_without_failing(tmp_path):
-    line = _line(SH.read_text(encoding="utf-8"), "-size +97M")
+    sh = SH.read_text(encoding="utf-8")
+    # after the last pbp writer (wp_enrich), before the tree push
+    assert sh.index("_model_03_wp_enrich -s") < sh.index("-size +97M") < sh.index(PUSH_MARK)
+    line = _line(sh, "-size +97M")
     pbp = tmp_path / TREE / "pbp" / "parquet"
     pbp.mkdir(parents=True)
     for name, size in (("big", 97 * 2**20 + 1), ("at_limit", 97 * 2**20)):
