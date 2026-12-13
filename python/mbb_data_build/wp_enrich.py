@@ -86,8 +86,9 @@ def enrich_and_publish(
     ``base``. Returns True when the season was published (or would be, under
     ``dry_run``), and True with nothing to do when no pbp was built for the
     season (pre-season runs). Returns False on an enrichment or publish failure
-    (a write error such as a full disk raises); the caller (``daily_mbb_data_processor.sh``) treats False as a failed
-    season, because a pbp that is not enriched is a pbp that is not published.
+    (a write error such as a full disk raises); the caller
+    (``daily_mbb_data_processor.sh``) treats False as a failed season, because a
+    pbp that is not enriched is a pbp that is not published.
 
     Args:
         season: Season (end-year convention).

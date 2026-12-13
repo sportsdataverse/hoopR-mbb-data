@@ -139,21 +139,27 @@ sdv_commit_push() {
       echo "pushed: $msg (attempt $attempt)"
       return 0
     fi
+    case $out in *GH001*) break ;; esac  # a file over 100 MiB: retrying cannot succeed
     echo "push rejected (attempt $attempt); syncing with origin"
     git fetch --quiet origin main || true
     if ! git rebase --merge origin/main >/dev/null 2>&1; then
       git rebase --abort >/dev/null 2>&1 || true
       echo "::error ::cannot rebase onto origin/main for: $msg"
-      git reset -q origin/main  # un-commit, as below
+      git reset -q --keep HEAD~1 || git reset -q HEAD~1  # drop our commit, as below
       return 1
     fi
   done
-  # No size guard before the push (owner, NM-0391): a file over GitHub's 100 MiB limit is
-  # rejected here (GH001) and fails the run. Print GitHub's reason, then un-commit (the files
-  # stay in the work tree) so the rejected blob does not ride along in this run's later pushes.
-  echo "::error ::push still rejected after 3 attempts: $msg"
+  # No size guard before the push (owner, NM-0391): a file over GitHub's 100 MiB limit
+  # is rejected here (GH001) and fails the run, with GitHub's reason in the annotation. Then
+  # drop our commit AND its file changes (--keep leaves unrelated edits alone): the release
+  # already has the file, and a rejected blob left in the tree would ride along in this run's
+  # later pushes. HEAD~1, never origin/main: after a failed rebase HEAD sits on the old base,
+  # and resetting to origin/main would leave files that undo other writers' pushes.
+  local reason
+  reason=$(printf '%s\n' "$out" | grep -m1 -E 'GH001|exceeds|declined|error:')
+  echo "::error ::push still rejected after $attempt attempt(s): $msg${reason:+ -- $reason}"
   printf '%s\n' "$out" | tail -n 5
-  git reset -q origin/main
+  git reset -q --keep HEAD~1 || git reset -q HEAD~1
   return 1
 }
 
