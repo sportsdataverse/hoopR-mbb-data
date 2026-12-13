@@ -144,6 +144,7 @@ sdv_commit_push() {
     if ! git rebase --merge origin/main >/dev/null 2>&1; then
       git rebase --abort >/dev/null 2>&1 || true
       echo "::error ::cannot rebase onto origin/main for: $msg"
+      git reset -q origin/main  # un-commit, as below
       return 1
     fi
   done
@@ -315,8 +316,11 @@ do
         # Commit whatever datasets succeeded even if one step errored -- the
         # per-dataset error handling keeps partial output usable.
         # Load-bearing subject: downstream tooling parses the years out of it.
-        sdv_commit_push "MBB Data Updated (Start: $i End: $i)" mbb . || PUSH_RC=1
+        sdv_commit_push "MBB Data Updated (Start: $i End: $i)" mbb . || echo 1 > "/tmp/_push_rc_${i}"
     } 2>&1 | tee "$TMPLOG"
+    # A pipeline stage is a subshell: a return code set inside the tee'd block is lost, so
+    # the block records a failed tree push in this file and the parent reads it back.
+    [ -s "/tmp/_push_rc_${i}" ] && PUSH_RC=1; rm -f "/tmp/_push_rc_${i}"
     RSCRIPT_RC=$(sed 's/RSCRIPT_RC=//' "/tmp/_rscript_rc_${i}" 2>/dev/null)
     rm -f "/tmp/_rscript_rc_${i}"
 
