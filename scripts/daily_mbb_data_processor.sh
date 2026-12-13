@@ -133,9 +133,9 @@ sdv_commit_push() {
     return 0
   fi
   git commit -m "$msg" >/dev/null || { echo "::warning ::commit failed: $msg"; return 1; }
-  local attempt
+  local attempt out
   for attempt in 1 2 3; do
-    if git push origin HEAD >/dev/null 2>&1; then
+    if out=$(git push origin HEAD 2>&1); then
       echo "pushed: $msg (attempt $attempt)"
       return 0
     fi
@@ -147,7 +147,12 @@ sdv_commit_push() {
       return 1
     fi
   done
+  # No size guard before the push (owner, NM-0391): a file over GitHub's 100 MiB limit is
+  # rejected here (GH001) and fails the run. Print GitHub's reason, then un-commit (the files
+  # stay in the work tree) so the rejected blob does not ride along in this run's later pushes.
   echo "::error ::push still rejected after 3 attempts: $msg"
+  printf '%s\n' "$out" | tail -n 5
+  git reset -q origin/main
   return 1
 }
 

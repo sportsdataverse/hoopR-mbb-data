@@ -61,7 +61,7 @@ def test_manifest_is_an_append_log_with_source_endpoint(tmp_path):
     )
 
 
-def test_parquet_is_zstd19_with_1m_row_groups(tmp_path, monkeypatch):
+def test_parquet_is_zstd19_with_1m_row_groups_and_16mib_pages(tmp_path, monkeypatch):
     # NM-0391: the default zstd level put the full-season pbp over git's 100 MiB limit.
     import pyarrow.parquet as pq
 
@@ -74,7 +74,14 @@ def test_parquet_is_zstd19_with_1m_row_groups(tmp_path, monkeypatch):
     paths = io.write_dataset(df, REGISTRY["pbp"], 2025, base=tmp_path)
     (path,) = [p for p in paths if p.suffix == ".parquet"]
     # parquet metadata does not record the zstd level, so assert what was asked for
-    assert seen == [{"compression": "zstd", "compression_level": 19, "row_group_size": 1_000_000}]
+    assert seen == [
+        {
+            "compression": "zstd",
+            "compression_level": 19,
+            "row_group_size": 1_000_000,
+            "data_page_size": 16 * 1024 * 1024,
+        }
+    ]
     meta = pq.ParquetFile(path).metadata
     assert [meta.row_group(i).num_rows for i in range(meta.num_row_groups)] == [
         1_000_000,
@@ -85,18 +92,16 @@ def test_parquet_is_zstd19_with_1m_row_groups(tmp_path, monkeypatch):
     assert not list(path.parent.glob("*.tmp"))
 
 
-def test_parquet_over_git_file_limit_raises_and_keeps_previous_file(tmp_path, monkeypatch):
+def test_parquet_near_git_file_limit_is_written_with_a_warning(tmp_path, monkeypatch, caplog):
+    # NM-0391 (owner): no size guard in the writer -- a large file is written and the
+    # processor's push is what fails if GitHub rejects it.
     spec = REGISTRY["pbp"]
-    io.write_dataset(pl.DataFrame({"game_id": [1]}), spec, 2025, base=tmp_path)
+    monkeypatch.setattr(io, "GIT_FILE_WARN", 10)
+    df = pl.DataFrame({"game_id": [1, 2, 3]})
+    io.write_dataset(df, spec, 2025, base=tmp_path)
     pq = tmp_path / "pbp" / "parquet" / "play_by_play_2025.parquet"
-    rds = tmp_path / "pbp" / "rds" / "play_by_play_2025.rds"
-    before = (pq.read_bytes(), rds.read_bytes())
-
-    monkeypatch.setattr(io, "GIT_FILE_LIMIT", 10)
-    with pytest.raises(io.FileTooLargeError, match="over GitHub's 10-byte file limit"):
-        io.write_dataset(pl.DataFrame({"game_id": [1, 2, 3]}), spec, 2025, base=tmp_path)
-    # the daily processor commits the tree on failure too: nothing new may land
-    assert (pq.read_bytes(), rds.read_bytes()) == before
+    assert pl.read_parquet(pq).equals(df.with_columns(pl.col("game_id").cast(pl.Int32)))
+    assert "within 10% of GitHub's 100 MiB file limit" in caplog.text
     assert not list(pq.parent.glob("*.tmp"))
 
 

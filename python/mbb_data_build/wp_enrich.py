@@ -175,11 +175,7 @@ def enrich_and_publish(
         )
         return True
 
-    try:
-        io.write_dataset(frame, spec, season, base=base)
-    except io.FileTooLargeError as exc:  # the previous tree file is kept
-        log.error("wp %s %s: %s; pbp NOT published this run", league, season, exc)
-        return False
+    io.write_dataset(frame, spec, season, base=base)
     try:
         # publish_dataset re-reads the parquet just written and refuses it unless
         # both WP columns are present and finite -- the assertion is on the file.

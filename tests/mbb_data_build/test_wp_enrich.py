@@ -154,16 +154,3 @@ def test_enrich_refuses_a_compile_that_drops_an_input_column(tmp_path, monkeypat
     dropper = lambda p, s, t: _compile(p, s, t).drop("away_score")  # noqa: E731
     assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=dropper) is False
     assert calls == []
-
-
-def test_enrich_over_the_git_file_limit_fails_the_season_without_raising(tmp_path, monkeypatch):
-    # NM-0391: write_dataset's size guard must not abort later seasons in main()
-    _write_tree(tmp_path)
-    calls = _stub_gh(monkeypatch)
-    monkeypatch.setattr(io, "GIT_FILE_LIMIT", 10)
-
-    assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=_compile) is False
-
-    assert calls == []
-    tree = pl.read_parquet(tmp_path / "pbp" / "parquet" / "play_by_play_2025.parquet")
-    assert not set(publish.WP_COLS) & set(tree.columns)  # previous tree file kept
