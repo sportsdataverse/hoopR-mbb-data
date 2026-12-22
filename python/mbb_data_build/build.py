@@ -79,7 +79,9 @@ def build_season(
             ``allow_empty`` says); a per-game dataset had a listed game whose
             payload was absent or unreadable, or whose reshape raised; it listed
             games but reshaped none of them; or (without ``allow_empty``) the
-            schedule loaded and listed no games. Nothing is written or published.
+            schedule loaded and listed no games. For ``rosters``: most captures are
+            from a later season and the files to build from instead are missing.
+            Nothing is written or published.
 
     Example:
         Quick start::
@@ -113,14 +115,18 @@ def build_season(
             root,
             mode,
         )
-        out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
+        try:
+            out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
+        except reshapers.MissingInputError as e:
+            raise SeasonBuildError(f"{e}; nothing written") from e
         if out.height == 0:
             # Unlike a per-game season whose schedule lists no game yet (an off-season date), a
             # season-level builder with 0 rows cannot be told from a failed raw read: a failure.
             raise SeasonBuildError(
                 f"{dataset} {season}: the season-level build produced 0 rows; nothing written"
             )
-        io.write_dataset(out, spec, season, base=base)
+        source = reshapers.rosters_source(out) if dataset == "rosters" else None
+        io.write_dataset(out, spec, season, base=base, source_endpoint=source)
         if publish_release or dry_run:
             publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
         # NB: unlike NBA, MBB does NOT rebuild a master schedule / games-in-
@@ -189,7 +195,9 @@ def build_season(
         res = _read_reshape_strict(gid)
         if res[0] != "ok" and gid in skip_games:
             # Explicit, logged opt-in (--skip-games / HOOPR_MBB_SKIP_GAMES): never the default.
-            log.warning("%s %s: SKIPPING game %s by opt-in (%s)", dataset, season, gid, res[3] or res[0])
+            log.warning(
+                "%s %s: SKIPPING game %s by opt-in (%s)", dataset, season, gid, res[3] or res[0]
+            )
             return ("ok", None, gid, None)
         return res
 

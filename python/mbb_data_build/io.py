@@ -68,7 +68,9 @@ def manifest_path(spec: DatasetSpec, base: Path) -> Path:
     return dataset_dir(spec, base) / f"{_LEAGUE}_{spec.dataset}_in_data_repo.csv"
 
 
-def _append_manifest(spec: DatasetSpec, season: int, row_count: int, base: Path) -> Path | None:
+def _append_manifest(
+    spec: DatasetSpec, season: int, row_count: int, base: Path, source_endpoint: str | None = None
+) -> Path | None:
     """Append one run's row to the dataset's manifest log (R ``fwrite(append=TRUE)``).
 
     The tree file is an append LOG -- one row per run, not per season (the real
@@ -80,6 +82,8 @@ def _append_manifest(spec: DatasetSpec, season: int, row_count: int, base: Path)
     season IS their manifest contract, and blind-appending is precisely what
     left the committed ``mbb_player_crosswalk_in_data_repo.csv`` carrying nine
     2026 rows. A re-run replaces the season's row.
+
+    ``source_endpoint`` overrides ``spec.manifest_endpoint`` for a season built from another source.
     """
     if spec.manifest_endpoint is None:
         return None  # R does not manifest this dataset; see DatasetSpec
@@ -90,7 +94,7 @@ def _append_manifest(spec: DatasetSpec, season: int, row_count: int, base: Path)
             "season": [int(season)],
             "row_count": [int(row_count)],
             "generated_at_utc": [_utc_now_str()],
-            "source_endpoint": [spec.manifest_endpoint.format(season=season)],
+            "source_endpoint": [(source_endpoint or spec.manifest_endpoint).format(season=season)],
         }
     )
     if f.exists():
@@ -106,7 +110,12 @@ def _append_manifest(spec: DatasetSpec, season: int, row_count: int, base: Path)
 
 
 def write_dataset(
-    df: pl.DataFrame, spec: DatasetSpec, season: int, *, base: str | Path = "mbb"
+    df: pl.DataFrame,
+    spec: DatasetSpec,
+    season: int,
+    *,
+    base: str | Path = "mbb",
+    source_endpoint: str | None = None,
 ) -> list[Path]:
     """Write parquet (+ csv when ``spec.write_tree_csv``) + manifest for one
     dataset/season; return the written paths."""
@@ -168,7 +177,7 @@ def write_dataset(
         df.write_csv(csv)
         paths.append(csv)
         csv_note = f" + {csv.name} ({human_size(csv.stat().st_size)})"
-    manifest = _append_manifest(spec, season, df.height, base)
+    manifest = _append_manifest(spec, season, df.height, base, source_endpoint)
     log.info(
         "wrote %s (%s)%s%s, %d rows x %d cols; manifest %s",
         pq,

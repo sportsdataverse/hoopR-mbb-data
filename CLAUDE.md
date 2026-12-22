@@ -219,6 +219,29 @@ the evidence for each number.
 - The module, its test and its fixtures are the same in hoopR-mbb-data, hoopR-nba-data, wehoop-wbb-data and
   wehoop-wnba-data: change all four together.
 
+### Past-season rosters
+
+ESPN's roster endpoint only answers with today's roster, so a capture can hold a later season's players (the 2025
+one does; the payload's `season.year` says so). When most of a season's captures are from a later one,
+`rosters_builder` ignores them all and builds the season from the built `game_rosters`, `player_core` and `player_box` under `mbb/`. Any season from 2003 builds (2003 with almost
+no bio or team colors), from `python/` as the daily script does:
+`uv run python -m mbb_data_build --dataset rosters -s 2003 -e 2025 --base ../mbb --raw-root <raw checkout or URL>`.
+
+- A season with only later captures fails (exit 1) when one of those three files is missing, so the daily order
+  builds `rosters` after `game_rosters`.
+- `age`, `experience_*` and the `status_*` columns are null in a season built this way. The published 2025 file has
+  them (2026 values), so the publish guard refuses its first rebuild without `skip_publish_guard` /
+  `SDV_SKIP_PUBLISH_GUARD=1`.
+- If ESPN moves its roster year on while a season is still being scraped, that season's captures count as later ones
+  too: the build switches to the game rosters and the publish guard refuses it, so the run goes red and the last good
+  file stays published. Stop building rosters for that season; there is nothing newer to publish.
+- With no captures at all (a failed GitHub listing looks the same) the season is built from the games too. For a season
+  published from captures the guard then refuses it, because the `status_*` columns would become null.
+- ESPN files another school's squad, or a women's team, under a team in a few single games (401719238 in 2025).
+  `_drop_misfiled` leaves out three or more players a team lists only in the same one game without a minute played.
+- The R script (`espn_mbb_04`) can't build from the game rosters. For such a season it publishes no rosters, uploads the
+  manifest unchanged and exits 0.
+
 ## Conventions
 
 - **R style**: tidyverse (`snake_case`, 2-space indent, `%>%` pipe).

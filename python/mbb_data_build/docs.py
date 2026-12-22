@@ -91,6 +91,23 @@ AUTOMATION = (
 
 assert set(BUILDER) == set(REGISTRY), "BUILDER must cover exactly the registry's datasets"
 
+#: dataset -> what a reader has to know before using it, shown at the top of its page.
+NOTES: dict[str, str] = {
+    "rosters": (
+        "ESPN's roster endpoint only answers with today's roster. A season captured while it "
+        "was current holds that roster. An earlier season is built from its game rosters: one"
+        " row per team and player listed for at least one game, so a player listed by two "
+        "schools has a row for each (11 players in 2025), and a player who was never on a "
+        "game roster may have none. Left out: players ESPN lists without an id, and three or "
+        "more players a team lists in the same single game and who never play for it, which "
+        "is how ESPN files another team's squad by mistake (32 rows in 2025). In such a "
+        "season `age`, `experience_years`, `experience_display_value` (the class year) and "
+        "the `status_*` columns are null, because ESPN only knows today's values. Birth dates"
+        " are missing for most players since 2019 (97% in 2025), heights and team logos for "
+        "many at smaller schools, and nearly all of 2003 has no bio or team colors."
+    ),
+}
+
 #: dataset -> (R loader, Python loader) that reads its release. R names are
 #: hoopR's exported `load_mbb_*()`; Python names are sportsdataverse-py's
 #: generated loaders (`tools/codegen/endpoints/releases.yaml`, matched on tag
@@ -301,8 +318,9 @@ def coverage_table(dataset: str) -> str:
 def dataset_page(dataset: str, *, live: bool) -> str:
     spec = REGISTRY[dataset]
     status = release_status(spec.tag, live=live)
+    note = f"\n{NOTES[dataset]}\n" if dataset in NOTES else ""
     return f"""# `{dataset}`
-
+{note}
 `{spec.reshaper}` reshaper -- release tag [`{spec.tag}`]({RELEASE_URL}/{spec.tag}).
 
 | | |

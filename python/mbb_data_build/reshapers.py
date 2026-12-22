@@ -279,13 +279,25 @@ def _officials_builder() -> object:
 
 
 def _per_entity_frames(
-    subdir: str, season: int, raw_root: Path, helper, id_kw: str
+    subdir: str,
+    season: int,
+    raw_root: Path,
+    helper,
+    id_kw: str,
+    payloads: dict[int, dict] | None = None,
 ) -> list[pl.DataFrame]:
-    """R scripts 04/06/07: loop the season's per-entity JSONs, tryCatch skips."""
+    """R scripts 04/06/07: loop the season's per-entity JSONs, tryCatch skips.
+
+    ``payloads`` (entity id -> JSON) reshapes payloads already read instead of reading them again.
+    """
     from mbb_data_build import ingest
 
     def _one(eid: int) -> pl.DataFrame | None:
-        payload = ingest.read_final(eid, raw_root=raw_root, subdir=f"{subdir}/json/{season}")
+        payload = (
+            ingest.read_final(eid, raw_root=raw_root, subdir=f"{subdir}/json/{season}")
+            if payloads is None
+            else payloads[eid]
+        )
         if payload is None:
             return None
         try:
@@ -296,7 +308,11 @@ def _per_entity_frames(
         return frame if frame.height else None
 
     # Thread-pooled reads; input-order results keep _season_concat deterministic.
-    eids = ingest.season_dir_ids(subdir, season, raw_root=raw_root)
+    eids = (
+        ingest.season_dir_ids(subdir, season, raw_root=raw_root)
+        if payloads is None
+        else list(payloads)
+    )
     return [f for f in ingest.parallel_map(_one, eids) if f is not None]
 
 
@@ -307,12 +323,238 @@ def _season_concat(frames: list[pl.DataFrame]) -> pl.DataFrame:
     return pl.concat(frames, how="diagonal_relaxed").unique(maintain_order=True, keep="first")
 
 
+def _captured_after(payload: dict | None, season: int) -> bool:
+    """Whether a team-roster payload describes a later season than the one it is filed under.
+
+    ESPN's roster endpoint takes no season: it answers with today's roster, and only the payload's own
+    ``season.year`` says which one that is. The 2025 captures were taken in June 2026.
+    """
+    year = ((payload or {}).get("season") or {}).get("year")
+    return year is not None and int(year) > season
+
+
+class MissingInputError(RuntimeError):
+    """A season cannot be built because a dataset it is built from is not under ``base``."""
+
+
+_ROSTER_COLUMNS = (
+    "season", "team_id", "team_slug", "team_abbreviation", "team_display_name",
+    "team_short_display_name", "team_color", "team_alternate_color", "team_logo", "athlete_id",
+    "uid", "guid", "full_name", "display_name", "short_name", "first_name", "last_name", "jersey",
+    "position_abbreviation", "position_name", "position_id", "height", "weight", "age",
+    "date_of_birth", "birth_place_city", "birth_place_state", "birth_place_country",
+    "experience_years", "experience_display_value", "headshot_href", "headshot_alt", "link_web",
+    "status_id", "status_name", "status_type",
+)  # fmt: skip
+
+
+def _read_rosters(season: int, raw_root: Path) -> dict[int, dict]:
+    """team_id -> the roster payload filed under the season, whichever season it describes."""
+    from mbb_data_build import ingest
+
+    subdir = f"team_rosters/json/{season}"
+    team_ids = ingest.season_dir_ids("team_rosters", season, raw_root=raw_root)
+    payloads = ingest.parallel_map(
+        lambda tid: ingest.read_final(tid, raw_root=raw_root, subdir=subdir), team_ids
+    )
+    return {tid: p for tid, p in zip(team_ids, payloads, strict=True) if p}
+
+
+def _own_rosters(rosters: dict[int, dict], season: int) -> dict[int, dict]:
+    """The payloads as given, or none when most were captured in a later season.
+
+    ESPN does not move every team on at once (17 of the 699 pages filed under 2025 still say 2025, the
+    rest 2026), so one page that moved early must not discard the season's.
+    """
+    if sum(_captured_after(p, season) for p in rosters.values()) * 2 > len(rosters):
+        log.info("team_rosters %s: captured in a later season, not used", season)
+        return {}
+    return rosters
+
+
+def _season_parquet(base: Path, dataset: str, stem: str, season: int) -> pl.DataFrame:
+    """A season file already built under ``base``; empty when absent."""
+    path = base / dataset / "parquet" / f"{stem}_{season}.parquet"
+    return pl.read_parquet(path) if path.exists() else pl.DataFrame()
+
+
+#: Players a team lists in one game only, without a minute for it, before that listing counts as wrong.
+_MISFILED_PLAYERS = 3
+#: A team with fewer games than this lists real players once too: 17 of the 21 Mid-Atlantic Christian players
+#: listed in one of its six 2026 games are on its team page.
+_MISFILED_TEAM_GAMES = 7
+
+
+def _drop_misfiled(games: pl.DataFrame, box: pl.DataFrame) -> pl.DataFrame:
+    """``games`` without the players ESPN filed under the wrong team, or the wrong year, for one game.
+
+    In game 401719238 (2025) it lists 12 Central Arkansas players under Southeast Missouri State; other
+    games carry the women's team (401084708, 2019) or a squad from years before (401602123, 2024). Such a
+    group shows up for the team in that game only and never plays for it. One or two such players are
+    kept: real bench players look the same.
+    """
+    keys = [pl.col(c).cast(pl.Int64) for c in ("team_id", "athlete_id")]
+    played = box.filter(pl.col("minutes").cast(pl.Float64, strict=False) > 0).select(keys).unique()
+    big = games.group_by("team_id").agg(pl.col("game_id").n_unique().alias("n"))
+    once = (
+        games.group_by("team_id", "athlete_id")
+        .agg(pl.col("game_id").n_unique().alias("listed"), pl.col("game_id").first())
+        .filter(pl.col("listed") == 1)
+        .join(big.filter(pl.col("n") >= _MISFILED_TEAM_GAMES), on="team_id", how="semi")
+        .join(played, on=["team_id", "athlete_id"], how="anti")
+        .filter(pl.len().over("team_id", "game_id") >= _MISFILED_PLAYERS)
+    )
+    return games.join(once, on=["team_id", "athlete_id"], how="anti", maintain_order="left")
+
+
+def _dated_games(games: pl.DataFrame, box: pl.DataFrame, season: int) -> pl.DataFrame:
+    """One row per ``game_rosters`` game with its date from the box scores, ordered by id.
+
+    A game without a box score takes the date of the id before it: they are nearly all from before 2014,
+    when ESPN's ids counted up by day. The two files list the same games in every published season
+    (at most one box score has no roster page), so more than that is a file left from an earlier build.
+    """
+    dates = box.select(pl.col("game_id").cast(pl.Int64), "game_date").unique("game_id")
+    ids = games.select(pl.col("game_id").cast(pl.Int64)).unique()
+    absent = dates.join(ids, on="game_id", how="anti").height
+    if absent > max(1, 0.01 * dates.height):
+        raise MissingInputError(
+            f"rosters {season}: game_rosters lacks {absent} of the {dates.height} games in player_box; "
+            "rebuild game_rosters first"
+        )
+    return (
+        ids.join(dates, on="game_id", how="left")
+        .sort("game_id")
+        .with_columns(pl.col("game_date").forward_fill().backward_fill())
+    )
+
+
+def _rosters_from_games(season: int, base: Path) -> pl.DataFrame:
+    """A past season's rosters: every player listed on a team's game rosters that season.
+
+    One row per team and player, so a player listed by two schools has a row for each. Jersey, position and
+    headshot come from the player's latest game for that team, bio from ``player_core`` and the team's
+    colors and logo from ``player_box``. ``age``, ``experience_*`` and the
+    ``status_*`` columns stay null: ESPN only knows today's values.
+    """
+    games = _season_parquet(base, "game_rosters", "game_rosters", season)
+    core = _season_parquet(base, "player_core", "player_core", season)
+    box = _season_parquet(base, "player_box", "player_box", season)
+    if games.is_empty() or core.is_empty() or box.is_empty():
+        raise MissingInputError(
+            f"rosters {season}: no team_rosters captures of that season, and its game_rosters, "
+            f"player_core and player_box are not all built under {base}"
+        )
+
+    dates = _dated_games(games, box, season)
+    listed = games.filter(
+        pl.col("athlete_id").is_not_null(),
+        # a few team pages carry a stand-in entry with an id of its own
+        ~pl.col("athlete_display_name").str.strip_chars().is_in(["Team", "Unknown Team"]),
+    ).with_columns(pl.col("game_id", "team_id", "athlete_id").cast(pl.Int64))
+    latest = (
+        _drop_misfiled(listed, box)
+        .join(dates, on="game_id", how="left")
+        .sort("game_date", "game_id", maintain_order=True)
+        .unique(["team_id", "athlete_id"], keep="last", maintain_order=True)
+    )
+    team = (
+        box.sort("game_date", maintain_order=True)
+        .unique("team_id", keep="last")
+        .select(
+            pl.col("team_id").cast(pl.Int64),
+            "team_short_display_name",
+            "team_color",
+            "team_alternate_color",
+            "team_logo",
+        )
+    )
+    positions = (
+        core.select("position_abbreviation", "position_name", "position_id")
+        .drop_nulls()
+        .unique("position_abbreviation", keep="first", maintain_order=True)
+    )
+    bio = core.select(
+        pl.col("athlete_id").cast(pl.Int64),
+        "slug",
+        "full_name",
+        "first_name",
+        "last_name",
+        pl.col("display_height").alias("height"),
+        pl.col("display_weight").alias("weight"),
+        "date_of_birth",
+        pl.col("birth_city").alias("birth_place_city"),
+        pl.col("birth_state").alias("birth_place_state"),
+        pl.col("birth_country").alias("birth_place_country"),
+    ).unique("athlete_id", keep="first")
+    out = (
+        latest.select(
+            pl.lit(season).alias("season"),
+            pl.col("team_id").cast(pl.Int64),
+            "team_slug",
+            "team_abbreviation",
+            "team_display_name",
+            "athlete_id",
+            pl.col("athlete_uid").alias("uid"),
+            pl.col("athlete_guid").alias("guid"),
+            pl.col("athlete_display_name").alias("display_name"),
+            pl.col("athlete_short_name").alias("short_name"),
+            pl.col("athlete_jersey").alias("jersey"),
+            pl.col("athlete_position").alias("position_abbreviation"),
+            pl.col("athlete_headshot").alias("headshot_href"),
+        )
+        .join(team, on="team_id", how="left")
+        .join(positions, on="position_abbreviation", how="left")
+        .join(bio, on="athlete_id", how="left")
+        .with_columns(
+            pl.col("full_name").fill_null(pl.col("display_name")),
+            pl.when(pl.col("headshot_href").is_not_null())
+            .then(pl.col("display_name"))
+            .alias("headshot_alt"),
+            pl.format(
+                "https://www.espn.com/mens-college-basketball/player/_/id/{}/{}",
+                "athlete_id",
+                "slug",
+            ).alias("link_web"),
+        )
+        .sort("team_id", "display_name", "athlete_id")
+    )
+    # the captured rosters' types, so the seasons still concatenate
+    schema = {c: pl.Int32 if c in ("season", "team_id") else pl.String for c in _ROSTER_COLUMNS}
+    return out.select(
+        (pl.col(c) if c in out.columns else pl.lit(None)).cast(t).alias(c)
+        for c, t in schema.items()
+    )
+
+
 def rosters_builder(season: int, *, raw_root: Path, base: Path) -> pl.DataFrame:
+    """The season's rosters: the captured team pages, or the game rosters when those are not the season's."""
     from sportsdataverse.mbb import helper_mbb_rosters
 
-    return _season_concat(
-        _per_entity_frames("team_rosters", season, raw_root, helper_mbb_rosters, "team_id")
-    )
+    captured = _read_rosters(season, raw_root)
+    own = _own_rosters(captured, season)
+    if own:
+        return _season_concat(
+            _per_entity_frames("team_rosters", season, raw_root, helper_mbb_rosters, "team_id", own)
+        )
+    try:
+        return _rosters_from_games(season, base)
+    except MissingInputError as exc:
+        if captured:
+            raise  # the season has rosters to publish, and they would be another season's
+        log.warning("%s", exc)
+        return pl.DataFrame()
+
+
+def rosters_source(rosters: pl.DataFrame) -> str | None:
+    """The manifest's ``source_endpoint`` for a built rosters season; None = the registry's own.
+
+    A captured roster always carries ESPN's status of the player; one built from the games never does.
+    """
+    from mbb_data_build.config import REGISTRY
+
+    from_games = rosters.height > 0 and rosters["status_id"].null_count() == rosters.height
+    return REGISTRY["game_rosters"].manifest_endpoint if from_games else None
 
 
 def team_season_stats_builder(season: int, *, raw_root: Path, base: Path) -> pl.DataFrame:
