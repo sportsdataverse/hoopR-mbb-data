@@ -24,14 +24,11 @@ the wehoop-wnba-data original):
   dependency for MBB (same NBA delta; WBB/WNBA have no such ordering
   constraint).
 * **Season-level postprocess: the second-chance columns (pbp / team_box /
-  player_box, sportsdataverse-py #1412, counted from the season's built pbp)
-  and the player_box dual-team dedupe; no column backfills.** Unlike NBA
-  (whose pbp/team_box season unions can lack ``type_abbreviation``/
-  ``largest_lead`` when no game in the union happens to carry them), the MBB
-  producer's per-game ``helper_mbb_play_by_play``/``helper_mbb_team_box``
-  always emit their full fixed column set (``largest_lead`` is part of the
-  WBB-shared final select, not a conditional insert; the MBB pbp oracle
-  carries no ``type_abbreviation`` column at all) -- no column backfills.
+  player_box, sportsdataverse-py #1412, counted from the season's built pbp),
+  the player_box dual-team dedupe, and one column backfill.** ``team_box``
+  gets an all-null ``largest_lead`` when no game of the season carries one
+  (2003 and 2004, NM-0392), as NBA does. The MBB pbp oracle carries no
+  ``type_abbreviation`` column at all, so pbp needs none.
   ``player_box`` does need a season-level pass:
   ``dedupe_player_box_dual_team`` (hoopR#23) drops ESPN's dupe-athlete
   double-counts, which needs the whole season frame for its modal-team
@@ -865,7 +862,14 @@ def pbp_season_postprocess(out: pl.DataFrame, *, base: str | Path = "mbb") -> pl
 
 
 def team_box_season_postprocess(out: pl.DataFrame, *, base: str | Path = "mbb") -> pl.DataFrame:
-    """The second-chance team columns, counted from the season's built pbp."""
+    """An all-null ``largest_lead`` where no game carries one, then the second-chance team columns.
+
+    ESPN's 2003 and 2004 summaries have no largest lead, so those two seasons came out a column
+    short of every other one (the R stage, ``espn_mbb_02``, adds it the same way). The second-chance
+    columns are counted from the season's built pbp.
+    """
+    if "largest_lead" not in out.columns and out.width > 1:
+        out = out.with_columns(pl.lit(None, dtype=pl.Utf8).alias("largest_lead"))
     pbp = _season_pbp(out, base)
     _warn_uncovered(out, pbp, "team_box")
     return team_box_with_second_chance(out, pbp)
@@ -883,10 +887,8 @@ def player_box_season_postprocess(out: pl.DataFrame, *, base: str | Path = "mbb"
 
 
 # The MBB season-level passes: the player_box dual-team dedupe above, and the
-# second-chance columns on pbp / team_box / player_box. No column backfills are
-# needed (see module docstring): the per-game reshapers always emit their full
-# fixed column set, so a season union never comes up short a column the way
-# NBA's pbp/team_box can. Each pass takes ``(out, *, base)``.
+# second-chance columns on pbp / team_box / player_box, and team_box's null
+# ``largest_lead`` (see module docstring). Each pass takes ``(out, *, base)``.
 SEASON_POSTPROCESS: dict = {
     "pbp": pbp_season_postprocess,
     "team_box": team_box_season_postprocess,
