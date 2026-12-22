@@ -1,375 +1,62 @@
 From https://github.com/sportsdataverse/hoopR-mbb-data
- * [new branch]        chore/mbb-drop-local-active-reorder -> origin/chore/mbb-drop-local-active-reorder
- * [new branch]        feat/mbb-ci-cutover-python -> origin/feat/mbb-ci-cutover-python
- * [new branch]        feat/mbb-data-build   -> origin/feat/mbb-data-build
- * [new branch]        feat/mbb-game-rosters-json-final-fallback -> origin/feat/mbb-game-rosters-json-final-fallback
- * [new branch]        feat/mbb-native-rds   -> origin/feat/mbb-native-rds
- * [new branch]        feat/mbb-officials-json-final-repoint -> origin/feat/mbb-officials-json-final-repoint
- * [new branch]        feat/mbb-player-core-daily -> origin/feat/mbb-player-core-daily
- * [new branch]        feat/mbb-player-core-dataset -> origin/feat/mbb-player-core-dataset
- * [new branch]        feat/mbb-player-core-tree -> origin/feat/mbb-player-core-tree
- * [new branch]        feat/mbb-team-crosswalk-python -> origin/feat/mbb-team-crosswalk-python
- * [new branch]        feat/weekly-output-parity -> origin/feat/weekly-output-parity
- * [new branch]        fix/mbb-serialize-rds -> origin/fix/mbb-serialize-rds
- * [new branch]        fix/player-core-manifest -> origin/fix/player-core-manifest
-::group::mbb_data_build pbp 2026
-2026-09-01 19:30:11 [INFO] mbb_data_build: pbp 2026: per-game build starting -- 6300 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 250/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 500/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 750/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 1000/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 1250/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 1500/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 1750/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 2000/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 2250/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 2500/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 2750/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 3000/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 3250/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 3500/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 3750/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 4000/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 4250/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 4500/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 4750/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 5000/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 5250/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 5500/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 5750/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 6000/6300 games collected
-2026-09-01 19:39:14 [INFO] mbb_data_build: pbp 2026: 6250/6300 games collected
-2026-09-01 19:42:32 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2026.parquet (83.5MB) + play_by_play_2026.rds (75.6MB), 2915731 rows x 60 cols; manifest n/a (not manifested)
-2026-09-01 19:42:39 [INFO] mbb_data_build: uploading play_by_play_2026.parquet (83.5MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_pbp
-2026-09-01 19:42:44 [INFO] mbb_data_build: uploaded play_by_play_2026.parquet -> espn_mens_college_basketball_pbp (asset 1/3)
-2026-09-01 19:42:44 [INFO] mbb_data_build: uploading play_by_play_2026.rds (75.6MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_pbp
-2026-09-01 19:42:49 [INFO] mbb_data_build: uploaded play_by_play_2026.rds -> espn_mens_college_basketball_pbp (asset 2/3)
-2026-09-01 19:42:49 [INFO] mbb_data_build: uploading play_by_play_2026.csv (1.1GB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_pbp
-2026-09-01 19:43:34 [INFO] mbb_data_build: uploaded play_by_play_2026.csv -> espn_mens_college_basketball_pbp (asset 3/3)
-2026-09-01 19:43:34 [INFO] mbb_data_build: pbp 2026: done -- 2915731 rows from 6275/6300 games in 805.6s
-2026-09-01 19:43:35 [INFO] mbb_data_build: pbp 2026: season complete -- 2915731 rows
-::endgroup::
-::group::mbb_data_build team_box 2026
-2026-09-01 19:43:44 [INFO] mbb_data_build: team_box 2026: per-game build starting -- 6300 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 250/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 500/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 750/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 1000/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 1250/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 1500/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 1750/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 2000/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 2250/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 2500/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 2750/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 3000/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 3250/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 3500/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 3750/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 4000/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 4250/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 4500/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 4750/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 5000/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 5250/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 5500/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 5750/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 6000/6300 games collected
-2026-09-01 19:44:38 [INFO] mbb_data_build: team_box 2026: 6250/6300 games collected
-2026-09-01 19:44:41 [INFO] mbb_data_build: wrote ..\mbb\team_box\parquet\team_box_2026.parquet (711.3KB) + team_box_2026.rds (980.5KB), 12598 rows x 59 cols; manifest n/a (not manifested)
-2026-09-01 19:44:43 [INFO] mbb_data_build: uploading team_box_2026.parquet (711.3KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_boxscores
-2026-09-01 19:44:46 [INFO] mbb_data_build: uploaded team_box_2026.parquet -> espn_mens_college_basketball_team_boxscores (asset 1/3)
-2026-09-01 19:44:46 [INFO] mbb_data_build: uploading team_box_2026.rds (980.5KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_boxscores
-2026-09-01 19:44:48 [INFO] mbb_data_build: uploaded team_box_2026.rds -> espn_mens_college_basketball_team_boxscores (asset 2/3)
-2026-09-01 19:44:48 [INFO] mbb_data_build: uploading team_box_2026.csv (5.7MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_boxscores
-2026-09-01 19:44:51 [INFO] mbb_data_build: uploaded team_box_2026.csv -> espn_mens_college_basketball_team_boxscores (asset 3/3)
-2026-09-01 19:44:51 [INFO] mbb_data_build: team_box 2026: done -- 12598 rows from 6299/6300 games in 67.1s
-2026-09-01 19:44:51 [INFO] mbb_data_build: team_box 2026: season complete -- 12598 rows
-::endgroup::
-::group::mbb_data_build player_box 2026
-2026-09-01 19:44:53 [INFO] mbb_data_build: player_box 2026: per-game build starting -- 6300 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 250/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 500/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 750/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 1000/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 1250/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 1500/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 1750/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 2000/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 2250/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 2500/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 2750/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 3000/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 3250/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 3500/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 3750/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 4000/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 4250/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 4500/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 4750/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 5000/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 5250/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 5500/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 5750/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 6000/6300 games collected
-2026-09-01 19:45:57 [INFO] mbb_data_build: player_box 2026: 6250/6300 games collected
-2026-09-01 19:46:17 [INFO] mbb_data_build: wrote ..\mbb\player_box\parquet\player_box_2026.parquet (3.2MB) + player_box_2026.rds (6.8MB), 196876 rows x 55 cols; manifest n/a (not manifested)
-2026-09-01 19:46:18 [INFO] mbb_data_build: uploading player_box_2026.parquet (3.2MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_boxscores
-2026-09-01 19:46:20 [INFO] mbb_data_build: uploaded player_box_2026.parquet -> espn_mens_college_basketball_player_boxscores (asset 1/3)
-2026-09-01 19:46:20 [INFO] mbb_data_build: uploading player_box_2026.rds (6.8MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_boxscores
-2026-09-01 19:46:23 [INFO] mbb_data_build: uploaded player_box_2026.rds -> espn_mens_college_basketball_player_boxscores (asset 2/3)
-2026-09-01 19:46:23 [INFO] mbb_data_build: uploading player_box_2026.csv (98.1MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_boxscores
-2026-09-01 19:46:29 [INFO] mbb_data_build: uploaded player_box_2026.csv -> espn_mens_college_basketball_player_boxscores (asset 3/3)
-2026-09-01 19:46:29 [INFO] mbb_data_build: player_box 2026: done -- 196876 rows from 6300/6300 games in 95.5s
-2026-09-01 19:46:29 [INFO] mbb_data_build: player_box 2026: season complete -- 196876 rows
-::endgroup::
-::group::mbb_data_build player_core 2026
-2026-09-01 19:46:31 [INFO] mbb_data_build: player_core 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:00:24 [INFO] mbb_data_build: wrote ..\mbb\player_core\parquet\player_core_2026.parquet (898.6KB) + player_core_2026.rds (957.8KB) + player_core_2026.csv (3.3MB), 12481 rows x 36 cols; manifest n/a (not manifested)
-2026-09-01 20:00:24 [INFO] mbb_data_build: uploading player_core_2026.parquet (898.6KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_core
-2026-09-01 20:00:26 [INFO] mbb_data_build: uploaded player_core_2026.parquet -> espn_mens_college_basketball_player_core (asset 1/3)
-2026-09-01 20:00:26 [INFO] mbb_data_build: uploading player_core_2026.rds (957.8KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_core
-2026-09-01 20:00:28 [INFO] mbb_data_build: uploaded player_core_2026.rds -> espn_mens_college_basketball_player_core (asset 2/3)
-2026-09-01 20:00:28 [INFO] mbb_data_build: uploading player_core_2026.csv (3.3MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_core
-2026-09-01 20:00:30 [INFO] mbb_data_build: uploaded player_core_2026.csv -> espn_mens_college_basketball_player_core (asset 3/3)
-2026-09-01 20:00:30 [INFO] mbb_data_build: player_core 2026: done -- 12481 rows in 838.8s
-2026-09-01 20:00:30 [INFO] mbb_data_build: player_core 2026: season complete -- 12481 rows
-::endgroup::
-::group::mbb_data_build schedules 2026
-2026-09-01 20:00:32 [INFO] mbb_data_build: schedules 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:00:35 [INFO] mbb_data_build: wrote ..\mbb\schedules\parquet\mbb_schedule_2026.parquet (1.7MB) + mbb_schedule_2026.rds (1.9MB) + mbb_schedule_2026.csv (28.2MB), 6318 rows x 86 cols; manifest n/a (not manifested)
-2026-09-01 20:00:36 [INFO] mbb_data_build: uploading mbb_schedule_2026.parquet (1.7MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_schedules
-2026-09-01 20:00:38 [INFO] mbb_data_build: uploaded mbb_schedule_2026.parquet -> espn_mens_college_basketball_schedules (asset 1/3)
-2026-09-01 20:00:38 [INFO] mbb_data_build: uploading mbb_schedule_2026.rds (1.9MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_schedules
-2026-09-01 20:00:40 [INFO] mbb_data_build: uploaded mbb_schedule_2026.rds -> espn_mens_college_basketball_schedules (asset 2/3)
-2026-09-01 20:00:40 [INFO] mbb_data_build: uploading mbb_schedule_2026.csv (28.2MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_schedules
-2026-09-01 20:00:43 [INFO] mbb_data_build: uploaded mbb_schedule_2026.csv -> espn_mens_college_basketball_schedules (asset 3/3)
-2026-09-01 20:00:43 [INFO] mbb_data_build: schedules 2026: done -- 6318 rows in 11.0s
-2026-09-01 20:00:43 [INFO] mbb_data_build: schedules 2026: season complete -- 6318 rows
-::endgroup::
-::group::mbb_data_build shots 2026
-2026-09-01 20:00:45 [INFO] mbb_data_build: shots 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:01:33 [INFO] mbb_data_build: wrote ..\mbb\shots\parquet\shots_2026.parquet (13.0MB) + shots_2026.rds (13.1MB) + shots_2026.csv (115.7MB), 991836 rows x 20 cols; manifest mbb_shots_in_data_repo.csv appended
-2026-09-01 20:01:34 [INFO] mbb_data_build: uploading shots_2026.parquet (13.0MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_shots
-2026-09-01 20:01:37 [INFO] mbb_data_build: uploaded shots_2026.parquet -> espn_mens_college_basketball_shots (asset 1/4)
-2026-09-01 20:01:37 [INFO] mbb_data_build: uploading shots_2026.rds (13.1MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_shots
-2026-09-01 20:01:39 [INFO] mbb_data_build: uploaded shots_2026.rds -> espn_mens_college_basketball_shots (asset 2/4)
-2026-09-01 20:01:39 [INFO] mbb_data_build: uploading shots_2026.csv (115.7MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_shots
-2026-09-01 20:01:48 [INFO] mbb_data_build: uploaded shots_2026.csv -> espn_mens_college_basketball_shots (asset 3/4)
-2026-09-01 20:01:48 [INFO] mbb_data_build: uploading mbb_shots_in_data_repo.csv (1.4KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_shots
-2026-09-01 20:01:50 [INFO] mbb_data_build: uploaded mbb_shots_in_data_repo.csv -> espn_mens_college_basketball_shots (asset 4/4)
-2026-09-01 20:01:50 [INFO] mbb_data_build: shots 2026: done -- 991836 rows in 64.3s
-2026-09-01 20:01:50 [INFO] mbb_data_build: shots 2026: season complete -- 991836 rows
-::endgroup::
-::group::mbb_data_build rosters 2026
-2026-09-01 20:01:52 [INFO] mbb_data_build: rosters 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:02:56 [INFO] mbb_data_build: wrote ..\mbb\rosters\parquet\rosters_2026.parquet (1.0MB) + rosters_2026.rds (1.0MB) + rosters_2026.csv (4.7MB), 12438 rows x 36 cols; manifest mbb_rosters_in_data_repo.csv appended
-2026-09-01 20:02:56 [INFO] mbb_data_build: uploading rosters_2026.parquet (1.0MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rosters
-2026-09-01 20:02:58 [INFO] mbb_data_build: uploaded rosters_2026.parquet -> espn_mens_college_basketball_rosters (asset 1/4)
-2026-09-01 20:02:58 [INFO] mbb_data_build: uploading rosters_2026.rds (1.0MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rosters
-2026-09-01 20:03:00 [INFO] mbb_data_build: uploaded rosters_2026.rds -> espn_mens_college_basketball_rosters (asset 2/4)
-2026-09-01 20:03:00 [INFO] mbb_data_build: uploading rosters_2026.csv (4.7MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rosters
-2026-09-01 20:03:02 [INFO] mbb_data_build: uploaded rosters_2026.csv -> espn_mens_college_basketball_rosters (asset 3/4)
-2026-09-01 20:03:02 [INFO] mbb_data_build: uploading mbb_rosters_in_data_repo.csv (341B) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rosters
-2026-09-01 20:03:04 [INFO] mbb_data_build: uploaded mbb_rosters_in_data_repo.csv -> espn_mens_college_basketball_rosters (asset 4/4)
-2026-09-01 20:03:04 [INFO] mbb_data_build: rosters 2026: done -- 12438 rows in 71.5s
-2026-09-01 20:03:04 [INFO] mbb_data_build: rosters 2026: season complete -- 12438 rows
-::endgroup::
-::group::mbb_data_build player_season_stats 2026
-2026-09-01 20:03:06 [INFO] mbb_data_build: player_season_stats 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:17:07 [INFO] mbb_data_build: wrote ..\mbb\player_season_stats\parquet\player_season_stats_2026.parquet (1.2MB) + player_season_stats_2026.rds (1.7MB) + player_season_stats_2026.csv (85.8MB), 426040 rows x 15 cols; manifest mbb_player_season_stats_in_data_repo.csv appended
-2026-09-01 20:17:08 [INFO] mbb_data_build: uploading player_season_stats_2026.parquet (1.2MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_season_stats
-2026-09-01 20:17:09 [INFO] mbb_data_build: uploaded player_season_stats_2026.parquet -> espn_mens_college_basketball_player_season_stats (asset 1/4)
-2026-09-01 20:17:09 [INFO] mbb_data_build: uploading player_season_stats_2026.rds (1.7MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_season_stats
-2026-09-01 20:17:11 [INFO] mbb_data_build: uploaded player_season_stats_2026.rds -> espn_mens_college_basketball_player_season_stats (asset 2/4)
-2026-09-01 20:17:11 [INFO] mbb_data_build: uploading player_season_stats_2026.csv (85.8MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_season_stats
-2026-09-01 20:17:16 [INFO] mbb_data_build: uploaded player_season_stats_2026.csv -> espn_mens_college_basketball_player_season_stats (asset 3/4)
-2026-09-01 20:17:16 [INFO] mbb_data_build: uploading mbb_player_season_stats_in_data_repo.csv (202B) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_player_season_stats
-2026-09-01 20:17:18 [INFO] mbb_data_build: uploaded mbb_player_season_stats_in_data_repo.csv -> espn_mens_college_basketball_player_season_stats (asset 4/4)
-2026-09-01 20:17:18 [INFO] mbb_data_build: player_season_stats 2026: done -- 426040 rows in 851.9s
-2026-09-01 20:17:18 [INFO] mbb_data_build: player_season_stats 2026: season complete -- 426040 rows
-::endgroup::
-::group::mbb_data_build team_season_stats 2026
-2026-09-01 20:17:20 [INFO] mbb_data_build: team_season_stats 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:18:09 [INFO] mbb_data_build: wrote ..\mbb\team_season_stats\parquet\team_season_stats_2026.parquet (168.8KB) + team_season_stats_2026.rds (215.7KB) + team_season_stats_2026.csv (6.3MB), 32715 rows x 16 cols; manifest mbb_team_season_stats_in_data_repo.csv appended
-2026-09-01 20:18:10 [INFO] mbb_data_build: uploading team_season_stats_2026.parquet (168.8KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_season_stats
-2026-09-01 20:18:11 [INFO] mbb_data_build: uploaded team_season_stats_2026.parquet -> espn_mens_college_basketball_team_season_stats (asset 1/4)
-2026-09-01 20:18:11 [INFO] mbb_data_build: uploading team_season_stats_2026.rds (215.7KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_season_stats
-2026-09-01 20:18:13 [INFO] mbb_data_build: uploaded team_season_stats_2026.rds -> espn_mens_college_basketball_team_season_stats (asset 2/4)
-2026-09-01 20:18:13 [INFO] mbb_data_build: uploading team_season_stats_2026.csv (6.3MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_season_stats
-2026-09-01 20:18:15 [INFO] mbb_data_build: uploaded team_season_stats_2026.csv -> espn_mens_college_basketball_team_season_stats (asset 3/4)
-2026-09-01 20:18:15 [INFO] mbb_data_build: uploading mbb_team_season_stats_in_data_repo.csv (194B) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_team_season_stats
-2026-09-01 20:18:17 [INFO] mbb_data_build: uploaded mbb_team_season_stats_in_data_repo.csv -> espn_mens_college_basketball_team_season_stats (asset 4/4)
-2026-09-01 20:18:17 [INFO] mbb_data_build: team_season_stats 2026: done -- 32715 rows in 56.7s
-2026-09-01 20:18:17 [INFO] mbb_data_build: team_season_stats 2026: season complete -- 32715 rows
-::endgroup::
-::group::mbb_data_build standings 2026
-2026-09-01 20:18:19 [INFO] mbb_data_build: standings 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:18:21 [INFO] mbb_data_build: wrote ..\mbb\standings\parquet\standings_2026.parquet (115.7KB) + standings_2026.rds (161.9KB) + standings_2026.csv (7.5MB), 31332 rows x 24 cols; manifest mbb_standings_in_data_repo.csv appended
-2026-09-01 20:18:22 [INFO] mbb_data_build: uploading standings_2026.parquet (115.7KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_standings
-2026-09-01 20:18:23 [INFO] mbb_data_build: uploaded standings_2026.parquet -> espn_mens_college_basketball_standings (asset 1/4)
-2026-09-01 20:18:23 [INFO] mbb_data_build: uploading standings_2026.rds (161.9KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_standings
-2026-09-01 20:18:25 [INFO] mbb_data_build: uploaded standings_2026.rds -> espn_mens_college_basketball_standings (asset 2/4)
-2026-09-01 20:18:25 [INFO] mbb_data_build: uploading standings_2026.csv (7.5MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_standings
-2026-09-01 20:18:27 [INFO] mbb_data_build: uploaded standings_2026.csv -> espn_mens_college_basketball_standings (asset 3/4)
-2026-09-01 20:18:27 [INFO] mbb_data_build: uploading mbb_standings_in_data_repo.csv (183B) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_standings
-2026-09-01 20:18:29 [INFO] mbb_data_build: uploaded mbb_standings_in_data_repo.csv -> espn_mens_college_basketball_standings (asset 4/4)
-2026-09-01 20:18:29 [INFO] mbb_data_build: standings 2026: done -- 31332 rows in 9.8s
-2026-09-01 20:18:29 [INFO] mbb_data_build: standings 2026: season complete -- 31332 rows
-::endgroup::
-::group::mbb_data_build game_rosters 2026
-2026-09-01 20:18:31 [INFO] mbb_data_build: game_rosters 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:26:26 [INFO] mbb_data_build: wrote ..\mbb\game_rosters\parquet\game_rosters_2026.parquet (2.5MB) + game_rosters_2026.rds (8.8MB) + game_rosters_2026.csv (49.3MB), 196876 rows x 22 cols; manifest mbb_game_rosters_in_data_repo.csv appended
-2026-09-01 20:26:26 [INFO] mbb_data_build: uploading game_rosters_2026.parquet (2.5MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_game_rosters
-2026-09-01 20:26:28 [INFO] mbb_data_build: uploaded game_rosters_2026.parquet -> espn_mens_college_basketball_game_rosters (asset 1/4)
-2026-09-01 20:26:28 [INFO] mbb_data_build: uploading game_rosters_2026.rds (8.8MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_game_rosters
-2026-09-01 20:26:31 [INFO] mbb_data_build: uploaded game_rosters_2026.rds -> espn_mens_college_basketball_game_rosters (asset 2/4)
-2026-09-01 20:26:31 [INFO] mbb_data_build: uploading game_rosters_2026.csv (49.3MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_game_rosters
-2026-09-01 20:26:35 [INFO] mbb_data_build: uploaded game_rosters_2026.csv -> espn_mens_college_basketball_game_rosters (asset 3/4)
-2026-09-01 20:26:35 [INFO] mbb_data_build: uploading mbb_game_rosters_in_data_repo.csv (192B) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_game_rosters
-2026-09-01 20:26:37 [INFO] mbb_data_build: uploaded mbb_game_rosters_in_data_repo.csv -> espn_mens_college_basketball_game_rosters (asset 4/4)
-2026-09-01 20:26:37 [INFO] mbb_data_build: game_rosters 2026: done -- 196876 rows in 485.5s
-2026-09-01 20:26:37 [INFO] mbb_data_build: game_rosters 2026: season complete -- 196876 rows
-::endgroup::
-::group::mbb_data_build officials 2026
-2026-09-01 20:26:39 [INFO] mbb_data_build: officials 2026: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-09-01 20:27:21 [INFO] mbb_data_build: wrote ..\mbb\officials\parquet\officials_2026.parquet (105.1KB) + officials_2026.rds (119.2KB) + officials_2026.csv (994.5KB), 18483 rows x 7 cols; manifest mbb_officials_in_data_repo.csv appended
-2026-09-01 20:27:22 [INFO] mbb_data_build: uploading officials_2026.parquet (105.1KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_officials
-2026-09-01 20:27:24 [INFO] mbb_data_build: uploaded officials_2026.parquet -> espn_mens_college_basketball_officials (asset 1/4)
-2026-09-01 20:27:24 [INFO] mbb_data_build: uploading officials_2026.rds (119.2KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_officials
-2026-09-01 20:27:25 [INFO] mbb_data_build: uploaded officials_2026.rds -> espn_mens_college_basketball_officials (asset 2/4)
-2026-09-01 20:27:25 [INFO] mbb_data_build: uploading officials_2026.csv (994.5KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_officials
-2026-09-01 20:27:27 [INFO] mbb_data_build: uploaded officials_2026.csv -> espn_mens_college_basketball_officials (asset 3/4)
-2026-09-01 20:27:27 [INFO] mbb_data_build: uploading mbb_officials_in_data_repo.csv (191B) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_officials
-2026-09-01 20:27:29 [INFO] mbb_data_build: uploaded mbb_officials_in_data_repo.csv -> espn_mens_college_basketball_officials (asset 4/4)
-2026-09-01 20:27:29 [INFO] mbb_data_build: officials 2026: done -- 18483 rows in 49.8s
-2026-09-01 20:27:29 [INFO] mbb_data_build: officials 2026: season complete -- 18483 rows
-::endgroup::
-::group::mbb_data_build team_crosswalk 2026
-2026-09-01 20:27:31 [INFO] mbb_data_build: team_crosswalk 2026: season-level build starting (raw=None via disk)
+ * branch            main       -> FETCH_HEAD
+derived datasets only: every other dataset keeps its committed tree file
+::group::mbb_data_build rolling_windows 2026
+2026-12-22 08:59:58 [INFO] mbb_data_build: rolling_windows 2026: season-level build starting (raw=None via disk)
+2026-12-22 09:00:08 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2026.parquet (292.3KB) + rolling_windows_2026.rds (464.4KB), 18748 rows x 21 cols; manifest n/a (not manifested)
+2026-12-22 09:00:08 [ERROR] mbb_data_build: rolling_windows 2026: build failed
 Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\__main__.py", line 6, in <module>
-    sys.exit(main())
-             ^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 26, in main
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
     df = build_season(
          ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 84, in build_season
-    out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 517, in team_crosswalk_builder
-    return mbb_team_crosswalk(season=season)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 592, in mbb_team_crosswalk
-    out = _assemble_team_crosswalk(espn, fox, bart, kenpom, season)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 337, in _assemble_team_crosswalk
-    bart.select(
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\dataframe\frame.py", line 10484, in select
-    .collect(optimizations=QueryOptFlags._eager())
-     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\_utils\deprecation.py", line 97, in wrapper
-    return function(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\lazyframe\opt_flags.py", line 344, in wrapper
-    return function(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\lazyframe\frame.py", line 2630, in collect
-    return wrap_df(ldf.collect(engine, callback))
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-polars.exceptions.ColumnNotFoundError: unable to find column "team"; valid columns: ["doctype_html_public_w3c_dtd_html_4_01_transitional_en_http_www_w3_org_tr_html4_loose_dtd", "unnamed"]
-::warning ::mbb_data_build team_crosswalk for season 2026 exited with code 1 (crosswalk; non-fatal, live external source)
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
+    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 372, in publish_dataset
+    remote = _release_digests(spec.tag, repo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 230, in _release_digests
+    raise RuntimeError(
+RuntimeError: gh api releases/tags/espn_mens_college_basketball_rolling_windows --repo sportsdataverse/sportsdataverse-data failed: gh: API rate limit exceeded for user ID 25425933. If you reach out to GitHub Support for help, please include the request ID 0868:14A61:106AC58:2FBCDC9:6B2A3C18 and timestamp 2026-12-22 09:00:08 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+2026-12-22 09:00:08 [ERROR] mbb_data_build: rolling_windows: season(s) [2026] FAILED; see the errors above
+::warning ::mbb_data_build rolling_windows for season 2026 exited with code 1 (derived dataset; non-fatal in the daily run)
 ::endgroup::
-::group::mbb_data_build schedule_crosswalk 2026
-2026-09-01 20:28:18 [INFO] mbb_data_build: schedule_crosswalk 2026: season-level build starting (raw=None via disk)
+::group::mbb_data_build metric_curves 2026
+2026-12-22 09:00:11 [INFO] mbb_data_build: metric_curves 2026: season-level build starting (raw=None via disk)
+2026-12-22 09:00:17 [INFO] mbb_data_build: wrote ..\mbb\metric_curves\parquet\metric_curves_2026.parquet (382.2KB) + metric_curves_2026.rds (456.6KB), 104452 rows x 14 cols; manifest n/a (not manifested)
+2026-12-22 09:00:17 [ERROR] mbb_data_build: metric_curves 2026: build failed
 Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\__main__.py", line 6, in <module>
-    sys.exit(main())
-             ^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 26, in main
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
     df = build_season(
          ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 84, in build_season
-    out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 534, in schedule_crosswalk_builder
-    return mbb_schedule_crosswalk(season=season)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 639, in mbb_schedule_crosswalk
-    team_xwalk = mbb_team_crosswalk(season=season, fox=pl.DataFrame(), **kwargs)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 592, in mbb_team_crosswalk
-    out = _assemble_team_crosswalk(espn, fox, bart, kenpom, season)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 337, in _assemble_team_crosswalk
-    bart.select(
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\dataframe\frame.py", line 10484, in select
-    .collect(optimizations=QueryOptFlags._eager())
-     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\_utils\deprecation.py", line 97, in wrapper
-    return function(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\lazyframe\opt_flags.py", line 344, in wrapper
-    return function(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\lazyframe\frame.py", line 2630, in collect
-    return wrap_df(ldf.collect(engine, callback))
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-polars.exceptions.ColumnNotFoundError: unable to find column "team"; valid columns: ["doctype_html_public_w3c_dtd_html_4_01_transitional_en_http_www_w3_org_tr_html4_loose_dtd", "unnamed"]
-::warning ::mbb_data_build schedule_crosswalk for season 2026 exited with code 1 (crosswalk; non-fatal, live external source)
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
+    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 372, in publish_dataset
+    remote = _release_digests(spec.tag, repo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 230, in _release_digests
+    raise RuntimeError(
+RuntimeError: gh api releases/tags/ncaa_mbb_metric_curves --repo sportsdataverse/sportsdataverse-data failed: gh: API rate limit exceeded for user ID 25425933. If you reach out to GitHub Support for help, please include the request ID 0868:14A61:106D6F7:2FC4B9C:6B2A3C21 and timestamp 2026-12-22 09:00:17 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+2026-12-22 09:00:17 [ERROR] mbb_data_build: metric_curves: season(s) [2026] FAILED; see the errors above
+::warning ::mbb_data_build metric_curves for season 2026 exited with code 1 (derived dataset; non-fatal in the daily run)
 ::endgroup::
-::group::mbb_data_build player_crosswalk 2026
-2026-09-01 20:28:31 [INFO] mbb_data_build: player_crosswalk 2026: season-level build starting (raw=None via disk)
+::group::mbb_data_build percentiles 2026
+2026-12-22 09:00:20 [INFO] mbb_data_build: percentiles 2026: season-level build starting (raw=None via disk)
+2026-12-22 09:00:20 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2026.parquet (19.8KB) + percentiles_2026.rds (9.3KB), 99 rows x 27 cols; manifest n/a (not manifested)
+2026-12-22 09:00:20 [ERROR] mbb_data_build: percentiles 2026: build failed
 Traceback (most recent call last):
-  File "<frozen runpy>", line 198, in _run_module_as_main
-  File "<frozen runpy>", line 88, in _run_code
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\__main__.py", line 6, in <module>
-    sys.exit(main())
-             ^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 26, in main
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
     df = build_season(
          ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 84, in build_season
-    out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 491, in player_crosswalk_builder
-    return mbb_player_crosswalk(season=season)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 695, in mbb_player_crosswalk
-    team_xwalk = mbb_team_crosswalk(season=season, **kwargs)
-                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 592, in mbb_team_crosswalk
-    out = _assemble_team_crosswalk(espn, fox, bart, kenpom, season)
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_crosswalk.py", line 337, in _assemble_team_crosswalk
-    bart.select(
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\dataframe\frame.py", line 10484, in select
-    .collect(optimizations=QueryOptFlags._eager())
-     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\_utils\deprecation.py", line 97, in wrapper
-    return function(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\lazyframe\opt_flags.py", line 344, in wrapper
-    return function(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\polars\lazyframe\frame.py", line 2630, in collect
-    return wrap_df(ldf.collect(engine, callback))
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-polars.exceptions.ColumnNotFoundError: unable to find column "team"; valid columns: ["doctype_html_public_w3c_dtd_html_4_01_transitional_en_http_www_w3_org_tr_html4_loose_dtd", "unnamed"]
-::warning ::mbb_data_build player_crosswalk for season 2026 exited with code 1 (crosswalk; non-fatal, live external source)
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
+    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 372, in publish_dataset
+    remote = _release_digests(spec.tag, repo)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 230, in _release_digests
+    raise RuntimeError(
+RuntimeError: gh api releases/tags/espn_mens_college_basketball_percentiles --repo sportsdataverse/sportsdataverse-data failed: gh: API rate limit exceeded for user ID 25425933. If you reach out to GitHub Support for help, please include the request ID 0869:36D14E:1085CCC:2FDA381:6B2A3C24 and timestamp 2026-12-22 09:00:20 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
+2026-12-22 09:00:20 [ERROR] mbb_data_build: percentiles: season(s) [2026] FAILED; see the errors above
+::warning ::mbb_data_build percentiles for season 2026 exited with code 1 (derived dataset; non-fatal in the daily run)
 ::endgroup::
-2026-09-01 20:32:43 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2026.parquet (85.7MB) + play_by_play_2026.rds (77.8MB), 2915731 rows x 62 cols; manifest n/a (not manifested)
-2026-09-01 20:32:51 [INFO] mbb_data_build: uploading play_by_play_2026.parquet (85.7MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_pbp
-2026-09-01 20:32:56 [INFO] mbb_data_build: uploaded play_by_play_2026.parquet -> espn_mens_college_basketball_pbp (asset 1/3)
-2026-09-01 20:32:56 [INFO] mbb_data_build: uploading play_by_play_2026.rds (77.8MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_pbp
-2026-09-01 20:33:01 [INFO] mbb_data_build: uploaded play_by_play_2026.rds -> espn_mens_college_basketball_pbp (asset 2/3)
-2026-09-01 20:33:01 [INFO] mbb_data_build: uploading play_by_play_2026.csv (1.2GB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_pbp
-2026-09-01 20:33:50 [INFO] mbb_data_build: uploaded play_by_play_2026.csv -> espn_mens_college_basketball_pbp (asset 3/3)
-2026-09-01 20:33:50 [INFO] mbb_data_build: wp mens 2026: republished parquet+csv+rds with ['pregame_home_prob', 'home_win_prob'] (2915731 rows)
-season 2026 EXIT=0
-push rejected (attempt 1); syncing with origin
-pushed: MBB Data Updated (Start: 2026 End: 2026) (attempt 2)
+season 2026 EXIT=1
+pushed: MBB Data Updated (Start: 2026 End: 2026) (attempt 1)
