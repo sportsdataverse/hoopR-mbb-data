@@ -2,19 +2,21 @@ from __future__ import annotations
 
 import argparse
 
-from .artifacts import upload_artifacts
+from .artifacts import fetch_release_card, upload_artifacts
 from .builders import (
+    build_adjustment_ledger,
     build_player_value,
     build_ratings,
+    write_adjustment_ledger_card,
     write_player_value_card,
     write_player_value_coefficients,
     write_ratings_card,
 )
 
 
-def _write_player_value_sidecars(results, out_dir):
+def _write_player_value_sidecars(results, out_dir, *, existing=None):
     """Card + the fitted coefficient vector, both picked up by the upload pattern."""
-    path = write_player_value_card(results, out_dir)
+    path = write_player_value_card(results, out_dir, existing=existing)
     write_player_value_coefficients(out_dir)
     return path
 
@@ -54,12 +56,25 @@ def build_parser() -> argparse.ArgumentParser:
     v = sub.add_parser("player-value", help="build + publish per-player box Plus/Minus")
     _add_common(v, "out/mbb_player_value", "mbb_player_value")
 
+    a = sub.add_parser(
+        "adjustment-ledger", help="build + publish each game's share of a team's season AdjEM"
+    )
+    _add_common(a, "out/mbb_team_adjustment_ledger", "mbb_team_adjustment_ledger")
+
     return ap
 
 
 def _run(args, builder, card_writer, stem: str) -> int:
+    # fetch BEFORE the build so a non-404 download failure aborts before any
+    # upload; the card is then merged, never overwritten with this run's seasons
+    existing = (
+        None if args.build_only else fetch_release_card(args.tag, args.repo, f"{stem}_card.json")
+    )
     results = builder(_seasons(args.seasons), args.out)
-    card_writer(results, args.out)
+    if not results:
+        print(f"{stem}: nothing to publish")
+        return 0
+    card_writer(results, args.out, existing=existing)
     total = sum(r["rows"] for r in results)
     if args.build_only:
         print(f"{stem}: built seasons={len(results)} rows={total} -> {args.out} (build-only)")
@@ -69,6 +84,7 @@ def _run(args, builder, card_writer, stem: str) -> int:
         args.tag,
         args.repo,
         pattern=f"{stem}_*.*",
+        seasons=[r["season"] for r in results],
         dry_run=args.dry_run,
     )
     created = " (created release)" if res.get("created_release") else ""
@@ -85,4 +101,11 @@ def main(argv=None) -> int:
         return _run(args, build_ratings, write_ratings_card, "mbb_ratings")
     if args.cmd == "player-value":
         return _run(args, build_player_value, _write_player_value_sidecars, "mbb_player_value")
+    if args.cmd == "adjustment-ledger":
+        return _run(
+            args,
+            build_adjustment_ledger,
+            write_adjustment_ledger_card,
+            "mbb_team_adjustment_ledger",
+        )
     return 0

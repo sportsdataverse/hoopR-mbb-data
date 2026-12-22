@@ -35,8 +35,10 @@ docs = [
 # re-pinned to 437c71a3 for the halves clock of 2003 and 2006-2022 (#1765; the order module is unchanged).
 # re-pinned to 209fa9d (#1775) for the functions behind rolling_windows, metric_curves and percentiles; nothing
 # else this build imports changed between the two.
+# re-pinned to 43a48ae (#1784) for the adjustment ledger; it also rates finished games with no ESPN team box
+# (#1777), so current-season ratings can move. No play-by-play module of this build changed.
 # Move the pin deliberately; a commit that changes the order needs a re-diff before it publishes.
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "209fa9d2a98c43e44732a88859c64a1d680e7f82" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "43a48ae9b9cd11823fcb90f6d817adcac801096d" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,9 +1,10 @@
 name: MBB Model Datasets
 
-# Refreshes the `mbb_ratings` + `mbb_player_value` dataset releases on
-# sportsdataverse-data: opponent-adjusted team ratings and per-player box
-# Plus/Minus, built by sdv-py's `mbb_team_ratings()` / `mbb_box_bpm()` over
-# the released ESPN schedule + boxscores (this job reads releases, it does
+# Refreshes the `mbb_ratings`, `mbb_player_value` and `mbb_team_adjustment_ledger`
+# dataset releases on sportsdataverse-data: opponent-adjusted team ratings,
+# per-player box Plus/Minus, and each game's share of a team's rating, built by
+# sdv-py's `mbb_team_ratings()` / `mbb_box_bpm()` / `mbb_adjustment_ledger()`
+# over the released ESPN schedule + boxscores (this job reads releases, it does
 # not scrape).
 #
 # Credential scoping: the cross-repo publish PAT (SDV_GH_TOKEN) is NOT
@@ -16,6 +17,16 @@ on:
         description: 'Season or inclusive range, hoopR end-year convention (e.g. 2026 or 2002:2026). Default: the current season.'
         required: false
         type: string
+      datasets:
+        description: 'Which dataset to build. Pick one to leave the other releases alone.'
+        required: false
+        type: choice
+        default: all
+        options:
+          - all
+          - ratings
+          - player_value
+          - adjustment_ledger
       dry_run:
         description: 'Build only; plan the uploads without publishing'
         required: false
@@ -29,6 +40,13 @@ on:
 
 permissions:
   contents: read
+
+# The card is fetched before the build and uploaded after it, so two
+# overlapping runs (a long backfill dispatch + the daily cron) would let the
+# later uploader drop the other's seasons. Queue them instead.
+concurrency:
+  group: mbb-models
+  cancel-in-progress: false
 
 env:
   PUBLISH_REPO: sportsdataverse/sportsdataverse-data
@@ -59,7 +77,7 @@ jobs:
         run: |
           uv run --no-sync python -c "
           from sportsdataverse.mbb.mbb_team_ratings import mbb_team_ratings
-          from sportsdataverse.mbb import mbb_box_bpm
+          from sportsdataverse.mbb import mbb_adjustment_ledger, mbb_box_bpm
           import importlib.metadata as md
           print('mbb model surface OK (sportsdataverse', md.version('sportsdataverse'), ')')
           "
@@ -67,6 +85,7 @@ jobs:
       # hoopR end-year convention: the 2025-26 season is 2026, so Nov/Dec
       # belong to calendar year + 1 and Jan-Apr to the calendar year itself.
       - name: Resolve seasons
+        id: seasons
         env:
           # Via env, not `${{ }}` inline in the script: a dispatch input
           # interpolated straight into `run:` is a shell-injection sink.
@@ -85,6 +104,7 @@ jobs:
           echo "building mbb model datasets for seasons: $SEASONS"
 
       - name: Build + publish mbb_ratings ${{ env.SEASONS }}
+        if: (inputs.datasets || 'all') == 'all' || inputs.datasets == 'ratings'
         env:
           GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
         run: |
@@ -96,6 +116,7 @@ jobs:
             ${{ inputs.dry_run && '--dry-run' || '' }}
 
       - name: Build + publish mbb_player_value ${{ env.SEASONS }}
+        if: (inputs.datasets || 'all') == 'all' || inputs.datasets == 'player_value'
         env:
           GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
         run: |
@@ -103,5 +124,20 @@ jobs:
             --seasons "$SEASONS" \
             --out out/mbb_player_value \
             --tag mbb_player_value \
+            --repo "$PUBLISH_REPO" \
+            ${{ inputs.dry_run && '--dry-run' || '' }}
+
+      # Independent of the two steps above: a refused ratings season must not hold it back.
+      - name: Build + publish mbb_team_adjustment_ledger ${{ env.SEASONS }}
+        if: >-
+          !cancelled() && steps.seasons.outcome == 'success' &&
+          ((inputs.datasets || 'all') == 'all' || inputs.datasets == 'adjustment_ledger')
+        env:
+          GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+        run: |
+          uv run --no-sync python -m mbb_model_04_adjustment_ledger \
+            --seasons "$SEASONS" \
+            --out out/mbb_team_adjustment_ledger \
+            --tag mbb_team_adjustment_ledger \
             --repo "$PUBLISH_REPO" \
             ${{ inputs.dry_run && '--dry-run' || '' }}

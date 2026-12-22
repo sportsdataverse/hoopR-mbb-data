@@ -7,7 +7,10 @@ per-file upload -- not the ratings/BPM math (gated in sdv-py's oracle suites).
 
 from __future__ import annotations
 
+import datetime as dt
+import hashlib
 import json
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -15,12 +18,18 @@ from mbb_model_publish.artifacts import upload_artifacts
 from mbb_model_publish.builders import (
     ADJ_EM_SD_BAND,
     MIN_GATED_TEAMS,
+    MIN_LEDGER_TEAMS,
     MIN_SEASON,
+    MIN_SEASON_LEDGER,
     QUALIFIED_MIN_MINUTES,
     RATINGS_LEVEL_BANDS,
+    LedgerIntegrityError,
+    assert_ledger_adds_up,
     assert_ratings_level,
+    build_adjustment_ledger,
     build_player_value,
     build_ratings,
+    write_adjustment_ledger_card,
     write_player_value_card,
     write_player_value_coefficients,
     write_ratings_card,
@@ -169,6 +178,107 @@ def test_cli_build_only_writes_files_and_skips_upload(tmp_path, monkeypatch):
     assert (tmp_path / "mbb_ratings_card.json").exists()
 
 
+def test_publish_merges_the_new_season_into_the_released_card(tmp_path, monkeypatch):
+    """A daily 2027 run must not drop the published 2025 season or its gate record."""
+    import mbb_model_publish.cli as cli
+
+    gate_2025 = {"applied": True, "teams": 360, "adj_em_sd": 19.8}
+    gate_2027 = {"applied": True, "teams": 362, "adj_em_sd": 20.1}
+    released = {
+        "tag": "mbb_ratings",
+        "seasons": [2025],
+        "rows_by_season": {"2025": 362},
+        "gates_by_season": {"2025": gate_2025},
+    }
+    fetched = []
+
+    def fake_fetch(tag, repo, name):
+        fetched.append((tag, repo, name))
+        return released
+
+    monkeypatch.setattr(cli, "fetch_release_card", fake_fetch)
+    monkeypatch.setattr(
+        cli,
+        "build_ratings",
+        lambda seasons, out, **kw: [
+            {"season": 2027, "rows": 364, "path": "x.parquet", "gate": gate_2027}
+        ],
+    )
+    monkeypatch.setattr(
+        cli, "upload_artifacts", lambda *a, **k: {"uploaded": 0, "tag": "mbb_ratings"}
+    )
+
+    rc = main(["ratings", "--seasons", "2027", "--out", str(tmp_path)])
+
+    assert rc == 0
+    assert fetched == [
+        ("mbb_ratings", "sportsdataverse/sportsdataverse-data", "mbb_ratings_card.json")
+    ]
+    card = json.loads((tmp_path / "mbb_ratings_card.json").read_text(encoding="utf-8"))
+    assert card["seasons"] == [2025, 2027]
+    assert card["rows_by_season"] == {"2025": 362, "2027": 364}
+    assert card["gates_by_season"] == {"2025": gate_2025, "2027": gate_2027}
+
+
+class _Resp:
+    def __init__(self, status_code: int, body: dict | None = None):
+        self.status_code, self._body = status_code, body
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+    def json(self):
+        return self._body
+
+
+def test_fetch_release_card_404_means_a_fresh_card():
+    from mbb_model_publish.artifacts import fetch_release_card
+
+    urls = []
+
+    def get(url, timeout):
+        urls.append(url)
+        return _Resp(404)
+
+    assert fetch_release_card("mbb_ratings", "o/r", "mbb_ratings_card.json", get=get) is None
+    assert urls == ["https://github.com/o/r/releases/download/mbb_ratings/mbb_ratings_card.json"]
+
+
+@pytest.mark.parametrize("status", [401, 403, 500, 503])
+def test_fetch_release_card_raises_on_any_other_failure(status):
+    # a fresh card here would overwrite every published season with this run's
+    from mbb_model_publish.artifacts import fetch_release_card
+
+    with pytest.raises(RuntimeError, match=str(status)):
+        fetch_release_card("t", "o/r", "c.json", get=lambda url, timeout: _Resp(status))
+
+
+def test_fetch_release_card_returns_the_parsed_card():
+    from mbb_model_publish.artifacts import fetch_release_card
+
+    card = {"tag": "mbb_ratings", "seasons": [2025]}
+    assert (
+        fetch_release_card("t", "o/r", "c.json", get=lambda url, timeout: _Resp(200, card)) == card
+    )
+
+
+def test_rebuilding_a_released_season_replaces_it_and_keeps_the_others(tmp_path):
+    old = {"applied": True, "teams": 300}
+    new = {"applied": True, "teams": 362}
+    released = {
+        "seasons": [2024, 2025],
+        "rows_by_season": {"2024": 350, "2025": 300},
+        "gates_by_season": {"2024": {"applied": True, "teams": 350}, "2025": old},
+    }
+    results = [{"season": 2025, "rows": 362, "path": "x.parquet", "gate": new}]
+    path = write_ratings_card(results, tmp_path, existing=released)
+    card = json.loads(path.read_text(encoding="utf-8"))
+    assert card["seasons"] == [2024, 2025]
+    assert card["rows_by_season"] == {"2024": 350, "2025": 362}
+    assert card["gates_by_season"] == {"2024": {"applied": True, "teams": 350}, "2025": new}
+
+
 # ---- player_value: the additive `qualified` flag ---------------------------------
 
 
@@ -262,3 +372,135 @@ def test_player_value_coefficients_sidecar_ships_the_artifact_with_provenance(tm
     assert out["feature_cols"] == art["feature_cols"]
     assert len(out["obpm_coef"]) == len(out["feature_cols"]) + 1  # intercept + slopes
     assert out["artifact_sha256"] and out["written"] and "sportsdataverse_version" in out
+
+
+# ---- adjustment ledger -----------------------------------------------------------
+
+
+def _ledger(teams: int = MIN_LEDGER_TEAMS, season: int = 2026) -> pl.DataFrame:
+    """A ring of teams, each playing its two neighbours: a frame that adds up."""
+    rows = []
+    for i in range(teams):
+        j = (i + 1) % teams
+        for team, opp in ((i, j), (j, i)):
+            rows.append(
+                {
+                    "season": season,
+                    "game_id": str(i),
+                    "team_id": str(team),
+                    "team": f"Team {team}",
+                    "opponent": f"Team {opp}",
+                    "adj_o": 105.0,
+                    "adj_d": 100.0 - team % 7,
+                    "adj_em": 5.0 + team % 7,
+                    "contribution_em": (5.0 + team % 7) / 2,
+                }
+            )
+    return pl.DataFrame(rows)
+
+
+def test_ledger_writes_each_season_with_its_gate_and_card(tmp_path):
+    results = build_adjustment_ledger(
+        [MIN_SEASON_LEDGER, 2026], tmp_path, compute=lambda s: _ledger(season=s)
+    )
+    assert [r["season"] for r in results] == [MIN_SEASON_LEDGER, 2026]
+    assert (tmp_path / "mbb_team_adjustment_ledger_2026.parquet").exists()
+    assert results[0]["gate"]["teams"] == results[0]["gate"]["games"] == MIN_LEDGER_TEAMS
+    card = json.loads(write_adjustment_ledger_card(results, tmp_path).read_text(encoding="utf-8"))
+    assert card["tag"] == "mbb_team_adjustment_ledger"
+    assert set(card["gates_by_season"]) == {str(MIN_SEASON_LEDGER), "2026"}
+    shipped = (tmp_path / "mbb_team_adjustment_ledger_2026.parquet").read_bytes()
+    assert card["gates_by_season"]["2026"]["sha256"] == hashlib.sha256(shipped).hexdigest()
+
+
+def test_ledger_floor_is_its_own_and_is_not_a_young_season_skip(tmp_path):
+    assert MIN_SEASON_LEDGER < MIN_SEASON
+    with pytest.raises(ValueError, match=str(MIN_SEASON_LEDGER)):
+        build_adjustment_ledger(
+            [MIN_SEASON_LEDGER - 1],
+            tmp_path,
+            compute=_ledger,
+            today=dt.date(MIN_SEASON_LEDGER - 2, 11, 5),
+        )
+
+
+@pytest.mark.parametrize(
+    ("broken", "message"),
+    [
+        (lambda d: d.with_columns(pl.col("contribution_em") + 1e-3), "miss adj_em"),
+        (lambda d: d.slice(1), "one row per side"),
+        (lambda d: d.with_columns(adj_o=pl.lit(float("inf"))), "non-finite adj_o"),
+        (lambda d: d.with_columns(contribution_em=pl.lit(float("nan"))), "contribution_em"),
+        (lambda d: d.with_columns(opponent=pl.lit(None, dtype=pl.Utf8)), "without a team name"),
+    ],
+)
+def test_ledger_gate_refuses_a_table_that_does_not_add_up(broken, message):
+    assert_ledger_adds_up(_ledger(), 2026)
+    with pytest.raises(ValueError, match=message):
+        assert_ledger_adds_up(broken(_ledger()), 2026)
+
+
+def test_ledger_skips_a_season_too_young_to_rate_and_only_then(tmp_path):
+    def unsettled(season):
+        raise ValueError("the solve did not settle")
+
+    for compute in (unsettled, lambda s: _ledger(teams=40), lambda s: _ledger().clear()):
+        # the young season is left out; a finished one in the same run is still built
+        built = build_adjustment_ledger(
+            [2026, 2027],
+            tmp_path,
+            compute=lambda s, c=compute: _ledger() if s == 2026 else c(s),
+            today=dt.date(2026, 11, 30),
+        )
+        assert [r["season"] for r in built] == [2026]
+        assert not (tmp_path / "mbb_team_adjustment_ledger_2027.parquet").exists()
+        with pytest.raises(ValueError):
+            build_adjustment_ledger([2027], tmp_path, compute=compute, today=dt.date(2026, 12, 1))
+
+
+def test_ledger_integrity_failure_is_an_error_even_early_in_the_season(tmp_path):
+    def wrong(season):
+        return _ledger().with_columns(pl.col("contribution_em") + 1e-3)
+
+    with pytest.raises(LedgerIntegrityError, match="miss adj_em"):
+        build_adjustment_ledger([2027], tmp_path, compute=wrong, today=dt.date(2026, 11, 20))
+
+
+def test_ledger_cli_never_uploads_a_leftover_season(tmp_path, monkeypatch):
+    """A reused --out can hold an earlier 2027 file; a run that skips 2027 must not ship it."""
+    import mbb_model_publish.cli as cli
+
+    leftover = tmp_path / "mbb_team_adjustment_ledger_2027.parquet"
+    leftover.write_bytes(b"old")
+    uploads: list = []
+
+    def upload(*args, **kwargs):
+        return upload_artifacts(
+            *args, **kwargs, runner=uploads.append, exists_check=lambda tag, repo: True
+        )
+
+    monkeypatch.setattr(cli, "fetch_release_card", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "upload_artifacts", upload)
+    monkeypatch.setattr(
+        cli,
+        "build_adjustment_ledger",
+        lambda seasons, out: build_adjustment_ledger([2026], out, compute=lambda s: _ledger()),
+    )
+    assert main(["adjustment-ledger", "--seasons", "2026:2027", "--out", str(tmp_path)]) == 0
+    sent = {Path(a).name for call in uploads for a in call if str(tmp_path) in a}
+    assert sent == {
+        "mbb_team_adjustment_ledger_2026.parquet",
+        "mbb_team_adjustment_ledger_card.json",
+    }
+    assert leftover.read_bytes() == b"old"
+
+
+def test_ledger_cli_publishes_nothing_for_a_young_season(tmp_path, monkeypatch, capsys):
+    import mbb_model_publish.cli as cli
+
+    monkeypatch.setattr(cli, "fetch_release_card", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "build_adjustment_ledger", lambda seasons, out: [])
+    monkeypatch.setattr(cli, "upload_artifacts", lambda *a, **k: pytest.fail("nothing to upload"))
+    assert main(["adjustment-ledger", "--seasons", "2027", "--out", str(tmp_path)]) == 0
+    assert "nothing to publish" in capsys.readouterr().out
+    assert list(tmp_path.iterdir()) == []
