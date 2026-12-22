@@ -2,61 +2,46 @@ From https://github.com/sportsdataverse/hoopR-mbb-data
  * branch            main       -> FETCH_HEAD
 derived datasets only: every other dataset keeps its committed tree file
 ::group::mbb_data_build rolling_windows 2027
-2026-12-22 09:00:27 [INFO] mbb_data_build: rolling_windows 2027: season-level build starting (raw=None via disk)
-2026-12-22 09:00:36 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2027.parquet (278.0KB) + rolling_windows_2027.rds (433.3KB), 19266 rows x 21 cols; manifest n/a (not manifested)
-2026-12-22 09:00:37 [ERROR] mbb_data_build: rolling_windows 2027: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
-    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 372, in publish_dataset
-    remote = _release_digests(spec.tag, repo)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 230, in _release_digests
-    raise RuntimeError(
-RuntimeError: gh api releases/tags/espn_mens_college_basketball_rolling_windows --repo sportsdataverse/sportsdataverse-data failed: gh: API rate limit exceeded for user ID 25425933. If you reach out to GitHub Support for help, please include the request ID 0868:14A61:10739C5:2FD6D59:6B2A3C35 and timestamp 2026-12-22 09:00:37 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
-2026-12-22 09:00:37 [ERROR] mbb_data_build: rolling_windows: season(s) [2027] FAILED; see the errors above
-::warning ::mbb_data_build rolling_windows for season 2027 exited with code 1 (derived dataset; non-fatal in the daily run)
+2026-12-22 09:13:06 [INFO] mbb_data_build: rolling_windows 2027: season-level build starting (raw=None via disk)
+2026-12-22 09:13:17 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2027.parquet (278.0KB) + rolling_windows_2027.rds (433.3KB), 19266 rows x 21 cols; manifest n/a (not manifested)
+2026-12-22 09:13:19 [INFO] mbb_data_build: rolling_windows 2027: publish guard ok
+2026-12-22 09:13:19 [INFO] mbb_data_build: uploading rolling_windows_2027.rds (433.3KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 09:13:21 [INFO] mbb_data_build: uploaded rolling_windows_2027.rds -> espn_mens_college_basketball_rolling_windows (asset 1/3)
+2026-12-22 09:13:21 [INFO] mbb_data_build: uploading rolling_windows_2027.csv (2.2MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 09:13:23 [INFO] mbb_data_build: uploaded rolling_windows_2027.csv -> espn_mens_college_basketball_rolling_windows (asset 2/3)
+2026-12-22 09:13:23 [INFO] mbb_data_build: uploading rolling_windows_2027.parquet (278.0KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 09:13:25 [INFO] mbb_data_build: uploaded rolling_windows_2027.parquet -> espn_mens_college_basketball_rolling_windows (asset 3/3)
+2026-12-22 09:13:34 [INFO] mbb_data_build: stamped espn_mens_college_basketball_rolling_windows with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 09:13:34 [INFO] mbb_data_build: rolling_windows 2027: done -- 19266 rows in 28.8s
+2026-12-22 09:13:34 [INFO] mbb_data_build: rolling_windows 2027: season complete -- 19266 rows
 ::endgroup::
 ::group::mbb_data_build metric_curves 2027
-2026-12-22 09:00:40 [INFO] mbb_data_build: metric_curves 2027: season-level build starting (raw=None via disk)
-2026-12-22 09:00:43 [INFO] mbb_data_build: wrote ..\mbb\metric_curves\parquet\metric_curves_2027.parquet (302.2KB) + metric_curves_2027.rds (357.6KB), 84160 rows x 14 cols; manifest n/a (not manifested)
-2026-12-22 09:00:43 [ERROR] mbb_data_build: metric_curves 2027: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
-    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 372, in publish_dataset
-    remote = _release_digests(spec.tag, repo)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 230, in _release_digests
-    raise RuntimeError(
-RuntimeError: gh api releases/tags/ncaa_mbb_metric_curves --repo sportsdataverse/sportsdataverse-data failed: gh: API rate limit exceeded for user ID 25425933. If you reach out to GitHub Support for help, please include the request ID 0869:2A0654:12031C6:33DD67F:6B2A3C3B and timestamp 2026-12-22 09:00:43 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
-2026-12-22 09:00:43 [ERROR] mbb_data_build: metric_curves: season(s) [2027] FAILED; see the errors above
-::warning ::mbb_data_build metric_curves for season 2027 exited with code 1 (derived dataset; non-fatal in the daily run)
+2026-12-22 09:13:38 [INFO] mbb_data_build: metric_curves 2027: season-level build starting (raw=None via disk)
+2026-12-22 09:13:43 [INFO] mbb_data_build: wrote ..\mbb\metric_curves\parquet\metric_curves_2027.parquet (302.2KB) + metric_curves_2027.rds (357.6KB), 84160 rows x 14 cols; manifest n/a (not manifested)
+2026-12-22 09:13:44 [INFO] mbb_data_build: metric_curves 2027: publish guard ok
+2026-12-22 09:13:44 [INFO] mbb_data_build: uploading metric_curves_2027.rds (357.6KB) -> sportsdataverse/sportsdataverse-data:ncaa_mbb_metric_curves
+2026-12-22 09:13:46 [INFO] mbb_data_build: uploaded metric_curves_2027.rds -> ncaa_mbb_metric_curves (asset 1/3)
+2026-12-22 09:13:46 [INFO] mbb_data_build: uploading metric_curves_2027.csv (7.3MB) -> sportsdataverse/sportsdataverse-data:ncaa_mbb_metric_curves
+2026-12-22 09:13:49 [INFO] mbb_data_build: uploaded metric_curves_2027.csv -> ncaa_mbb_metric_curves (asset 2/3)
+2026-12-22 09:13:49 [INFO] mbb_data_build: uploading metric_curves_2027.parquet (302.2KB) -> sportsdataverse/sportsdataverse-data:ncaa_mbb_metric_curves
+2026-12-22 09:13:51 [INFO] mbb_data_build: uploaded metric_curves_2027.parquet -> ncaa_mbb_metric_curves (asset 3/3)
+2026-12-22 09:14:01 [INFO] mbb_data_build: stamped ncaa_mbb_metric_curves with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 09:14:01 [INFO] mbb_data_build: metric_curves 2027: done -- 84160 rows in 23.0s
+2026-12-22 09:14:01 [INFO] mbb_data_build: metric_curves 2027: season complete -- 84160 rows
 ::endgroup::
 ::group::mbb_data_build percentiles 2027
-2026-12-22 09:00:46 [INFO] mbb_data_build: percentiles 2027: season-level build starting (raw=None via disk)
-2026-12-22 09:00:46 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2027.parquet (19.9KB) + percentiles_2027.rds (9.5KB), 99 rows x 27 cols; manifest n/a (not manifested)
-2026-12-22 09:00:46 [ERROR] mbb_data_build: percentiles 2027: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
-    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 372, in publish_dataset
-    remote = _release_digests(spec.tag, repo)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 230, in _release_digests
-    raise RuntimeError(
-RuntimeError: gh api releases/tags/espn_mens_college_basketball_percentiles --repo sportsdataverse/sportsdataverse-data failed: gh: API rate limit exceeded for user ID 25425933. If you reach out to GitHub Support for help, please include the request ID 086A:4A75E:1300BD2:36AAA28:6B2A3C3E and timestamp 2026-12-22 09:00:46 UTC. For more on scraping GitHub and how it may affect your rights, please review our Terms of Service (https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) (HTTP 403)
-2026-12-22 09:00:46 [ERROR] mbb_data_build: percentiles: season(s) [2027] FAILED; see the errors above
-::warning ::mbb_data_build percentiles for season 2027 exited with code 1 (derived dataset; non-fatal in the daily run)
+2026-12-22 09:14:04 [INFO] mbb_data_build: percentiles 2027: season-level build starting (raw=None via disk)
+2026-12-22 09:14:04 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2027.parquet (19.9KB) + percentiles_2027.rds (9.5KB), 99 rows x 27 cols; manifest n/a (not manifested)
+2026-12-22 09:14:05 [INFO] mbb_data_build: percentiles 2027: publish guard ok
+2026-12-22 09:14:05 [INFO] mbb_data_build: uploading percentiles_2027.rds (9.5KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 09:14:07 [INFO] mbb_data_build: uploaded percentiles_2027.rds -> espn_mens_college_basketball_percentiles (asset 1/3)
+2026-12-22 09:14:07 [INFO] mbb_data_build: uploading percentiles_2027.csv (33.2KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 09:14:08 [INFO] mbb_data_build: uploaded percentiles_2027.csv -> espn_mens_college_basketball_percentiles (asset 2/3)
+2026-12-22 09:14:08 [INFO] mbb_data_build: uploading percentiles_2027.parquet (19.9KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 09:14:10 [INFO] mbb_data_build: uploaded percentiles_2027.parquet -> espn_mens_college_basketball_percentiles (asset 3/3)
+2026-12-22 09:14:19 [INFO] mbb_data_build: stamped espn_mens_college_basketball_percentiles with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 09:14:19 [INFO] mbb_data_build: percentiles 2027: done -- 99 rows in 15.2s
+2026-12-22 09:14:19 [INFO] mbb_data_build: percentiles 2027: season complete -- 99 rows
 ::endgroup::
-season 2027 EXIT=1
-pushed: MBB Data Updated (Start: 2027 End: 2027) (attempt 1)
+season 2027 EXIT=0
+nothing to commit for: MBB Data Updated (Start: 2027 End: 2027)
