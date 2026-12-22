@@ -32,8 +32,9 @@ docs = [
 # Pinned to an exact commit (not `branch = "main"`) for the basketball pbp event-order republish:
 # the order was diffed at 5c82945c (sdv-py #1482, #1493), re-pinned to 0373295 (#1498), then to
 # a086acc5 to keep main's release columns (#1524, #1528; additive, they follow order_index).
+# re-pinned to 437c71a3 for the halves clock of 2003 and 2006-2022 (#1765; the order module is unchanged).
 # Move the pin deliberately; a commit that changes the order needs a re-diff before it publishes.
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "4beeb0264242fc6f88f03363c44391fd03aed163" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "437c71a3fa9be31057d43d194d395b95ec098158" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
