@@ -2,45 +2,33 @@ From https://github.com/sportsdataverse/hoopR-mbb-data
  * branch            main       -> FETCH_HEAD
 derived datasets only: every other dataset keeps its committed tree file
 ::group::mbb_data_build rolling_windows 2006
-2026-12-22 08:23:58 [INFO] mbb_data_build: rolling_windows 2006: season-level build starting (raw=None via disk)
-2026-12-22 08:23:59 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2006.parquet (98.3KB) + rolling_windows_2006.rds (146.7KB), 10228 rows x 21 cols; manifest n/a (not manifested)
-2026-12-22 08:23:59 [INFO] mbb_data_build: release espn_mens_college_basketball_rolling_windows missing on sportsdataverse/sportsdataverse-data -- creating it
-https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_rolling_windows
-::error ::rolling_windows 2006: could not read the published espn_mens_college_basketball_rolling_windows/rolling_windows_2006.parquet to compare with: no assets to download. Not published.
-2026-12-22 08:24:27 [ERROR] mbb_data_build: rolling_windows 2006: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
-    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 407, in publish_dataset
-    publish_guard.check(
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish_guard.py", line 394, in check
-    raise PublishGuardError(
-mbb_data_build.publish_guard.PublishGuardError: rolling_windows 2006: could not read the published espn_mens_college_basketball_rolling_windows/rolling_windows_2006.parquet to compare with: no assets to download. The tree is back at its last commit; the refused files are in C:\Users\RUNNER~1\AppData\Local\Temp\refused_wru3ommv. Not published; the release keeps its current file. If the loss is intended, rerun with SDV_SKIP_PUBLISH_GUARD=1.
-2026-12-22 08:24:27 [ERROR] mbb_data_build: rolling_windows: season(s) [2006] FAILED; see the errors above
-::warning ::mbb_data_build rolling_windows for season 2006 exited with code 1 (derived dataset; non-fatal in the daily run)
+2026-12-22 08:44:04 [INFO] mbb_data_build: rolling_windows 2006: season-level build starting (raw=None via disk)
+2026-12-22 08:44:05 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2006.parquet (98.3KB) + rolling_windows_2006.rds (146.7KB), 10228 rows x 21 cols; manifest n/a (not manifested)
+2026-12-22 08:44:06 [INFO] mbb_data_build: rolling_windows 2006: publish guard ok
+2026-12-22 08:44:06 [INFO] mbb_data_build: uploading rolling_windows_2006.rds (146.7KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 08:44:07 [INFO] mbb_data_build: uploaded rolling_windows_2006.rds -> espn_mens_college_basketball_rolling_windows (asset 1/3)
+2026-12-22 08:44:07 [INFO] mbb_data_build: uploading rolling_windows_2006.csv (1.0MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 08:44:09 [INFO] mbb_data_build: uploaded rolling_windows_2006.csv -> espn_mens_college_basketball_rolling_windows (asset 2/3)
+2026-12-22 08:44:09 [INFO] mbb_data_build: uploading rolling_windows_2006.parquet (98.3KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 08:44:10 [INFO] mbb_data_build: uploaded rolling_windows_2006.parquet -> espn_mens_college_basketball_rolling_windows (asset 3/3)
+2026-12-22 08:44:15 [INFO] mbb_data_build: stamped espn_mens_college_basketball_rolling_windows with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 08:44:15 [INFO] mbb_data_build: rolling_windows 2006: done -- 10228 rows in 11.0s
+2026-12-22 08:44:15 [INFO] mbb_data_build: rolling_windows 2006: season complete -- 10228 rows
 ::endgroup::
 ::notice ::mbb_data_build metric_curves starts in 2019; season 2006 skipped
 ::group::mbb_data_build percentiles 2006
-2026-12-22 08:24:29 [INFO] mbb_data_build: percentiles 2006: season-level build starting (raw=None via disk)
-2026-12-22 08:24:29 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2006.parquet (19.8KB) + percentiles_2006.rds (9.2KB), 99 rows x 27 cols; manifest n/a (not manifested)
-::error ::percentiles 2006: could not read the published espn_mens_college_basketball_percentiles/percentiles_2006.parquet to compare with: no assets to download. Not published.
-2026-12-22 08:24:56 [ERROR] mbb_data_build: percentiles 2006: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
-    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 407, in publish_dataset
-    publish_guard.check(
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish_guard.py", line 394, in check
-    raise PublishGuardError(
-mbb_data_build.publish_guard.PublishGuardError: percentiles 2006: could not read the published espn_mens_college_basketball_percentiles/percentiles_2006.parquet to compare with: no assets to download. The tree is back at its last commit; the refused files are in C:\Users\RUNNER~1\AppData\Local\Temp\refused_ephbwlse. Not published; the release keeps its current file. If the loss is intended, rerun with SDV_SKIP_PUBLISH_GUARD=1.
-2026-12-22 08:24:56 [ERROR] mbb_data_build: percentiles: season(s) [2006] FAILED; see the errors above
-::warning ::mbb_data_build percentiles for season 2006 exited with code 1 (derived dataset; non-fatal in the daily run)
+2026-12-22 08:44:18 [INFO] mbb_data_build: percentiles 2006: season-level build starting (raw=None via disk)
+2026-12-22 08:44:18 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2006.parquet (19.8KB) + percentiles_2006.rds (9.2KB), 99 rows x 27 cols; manifest n/a (not manifested)
+2026-12-22 08:44:19 [INFO] mbb_data_build: percentiles 2006: publish guard ok
+2026-12-22 08:44:19 [INFO] mbb_data_build: uploading percentiles_2006.rds (9.2KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:44:21 [INFO] mbb_data_build: uploaded percentiles_2006.rds -> espn_mens_college_basketball_percentiles (asset 1/3)
+2026-12-22 08:44:21 [INFO] mbb_data_build: uploading percentiles_2006.csv (33.0KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:44:22 [INFO] mbb_data_build: uploaded percentiles_2006.csv -> espn_mens_college_basketball_percentiles (asset 2/3)
+2026-12-22 08:44:22 [INFO] mbb_data_build: uploading percentiles_2006.parquet (19.8KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:44:23 [INFO] mbb_data_build: uploaded percentiles_2006.parquet -> espn_mens_college_basketball_percentiles (asset 3/3)
+2026-12-22 08:44:31 [INFO] mbb_data_build: stamped espn_mens_college_basketball_percentiles with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 08:44:31 [INFO] mbb_data_build: percentiles 2006: done -- 99 rows in 12.8s
+2026-12-22 08:44:31 [INFO] mbb_data_build: percentiles 2006: season complete -- 99 rows
 ::endgroup::
-season 2006 EXIT=1
-nothing to commit for: MBB Data Updated (Start: 2006 End: 2006)
+season 2006 EXIT=0
+pushed: MBB Data Updated (Start: 2006 End: 2006) (attempt 1)
