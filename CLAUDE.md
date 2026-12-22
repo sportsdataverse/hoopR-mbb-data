@@ -129,6 +129,7 @@ mbb/
 logs/                                 # Per-season run logs (committed)
 .github/workflows/
   daily_mbb.yml                       # Daily cron + repository_dispatch + workflow_dispatch
+  pbp_rescore.yml                     # By hand: rescore + republish finished pbp seasons from the tree
 ```
 
 `mbb/mbb_games_in_data_repo.csv` and `mbb_schedule_master.csv` (at the repo
@@ -243,6 +244,14 @@ no bio or team colors), from `python/` as the daily script does:
   their captures. The build fails (exit 1) when the three files are missing or `game_rosters` is older than `player_box`.
 - The R script (`espn_mbb_04`) can't build from the game rosters. With even one such capture it publishes no rosters,
   uploads the manifest unchanged and exits 0.
+
+## Rescoring finished pbp seasons
+
+`.github/workflows/pbp_rescore.yml` (`workflow_dispatch`: `seasons`, `dry_run`, default true) reruns
+`mbb_model_03_wp_enrich.py` on published seasons: clock repair (NM-0527, a no-op from 2023) plus win
+probability, no rebuild from raw. Use it after pinning a sportsdataverse-py commit with a refit model or a
+clock fix. It publishes one season at a time and commits that season's parquet to `main`, so keep it clear
+of the daily build (same concurrency group).
 
 ## Conventions
 

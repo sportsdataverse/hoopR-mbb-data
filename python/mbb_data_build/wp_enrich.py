@@ -62,10 +62,16 @@ def _default_compile(
     # Frame-level entry of the sdv-py season WP builder (``build_mbb_season_wp``
     # is this exact call over the RELEASE loaders). Private names, deliberately:
     # the release-based public entry would enrich the previous run's pbp here.
+    from sportsdataverse.mbb.mbb_play_by_play import _repair_halves_clock
     from sportsdataverse.mbb.mbb_team_ratings import _normalize_schedule
     from sportsdataverse.mbb.mbb_win_prob import _compile_season_wp
 
     def compile_(pbp: pl.DataFrame, schedule: pl.DataFrame, team_box: pl.DataFrame) -> pl.DataFrame:
+        if league == "mens":
+            # NM-0527: hoopR-mbb-raw's final JSON for 2003 and 2006-2022 was processed as four
+            # quarters, so its game clock runs up to 1,200 s high and any build from it repeats
+            # that. The repair changes nothing on a right clock or on a 2023+ file.
+            pbp = _repair_halves_clock(pbp)
         return _compile_season_wp(pbp, _normalize_schedule(schedule), team_box, league=league)
 
     return compile_
