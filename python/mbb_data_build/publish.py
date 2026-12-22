@@ -24,6 +24,7 @@ import polars as pl
 from sportsdataverse.release import upload_release_sidecars
 
 from mbb_data_build import io as build_io
+from mbb_data_build import publish_guard
 from mbb_data_build._logging import get_logger, human_size
 from mbb_data_build.config import PKG_FUNCTION, DatasetSpec
 
@@ -310,6 +311,7 @@ def publish_dataset(
     dry_run: bool = False,
     runner: Callable[[list[str]], None] | None = None,
     exists_check: Callable[[str, str], bool] | None = None,
+    published: Callable[[str, str, str, Path], Path | None] | None = None,
 ) -> dict:
     """Upload a dataset/season's parquet + csv to the release, creating it if missing.
 
@@ -321,9 +323,15 @@ def publish_dataset(
         dry_run: If True, skip all ``gh`` calls and print the would-be uploads.
         runner: Injectable ``gh`` arg-list executor; defaults to a real subprocess call.
         exists_check: Injectable ``(tag, repo) -> bool`` release-existence check.
+        published: Injectable fetch of the published parquet for ``publish_guard.check``; with an
+            injected ``runner`` or ``exists_check`` the check runs only when this is given too.
 
     Returns:
         dict: ``{"tag": ..., "files": [...], "uploaded": <count>}``.
+
+    Raises:
+        publish_guard.PublishGuardError: The parquet lost rows, games, players, columns or ids the
+            published one has. Nothing is uploaded.
 
     Example:
         Quick start::
@@ -386,6 +394,19 @@ def publish_dataset(
     ):
         log.info("%s %s: unchanged on %s -- skipped", spec.dataset, season, spec.tag)
         return {"tag": spec.tag, "files": [str(f) for f in files], "uploaded": 0}
+    real = runner is None and exists_check is None
+    if not dry_run and pq_asset is not None and (real or published is not None):
+        # Every asset derives from the parquet, so a parquet that lost data stops them all.
+        publish_guard.check(
+            spec.dataset,
+            season,
+            pq_asset,
+            tag=spec.tag,
+            repo=repo,
+            base=Path(base),
+            league="mbb",
+            fetch=published,
+        )
     count = 0
     for f in files:
         size = human_size(f.stat().st_size)
