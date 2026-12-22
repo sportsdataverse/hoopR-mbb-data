@@ -248,15 +248,21 @@ def build_player_value(seasons: list[int], out_dir, *, compute=None) -> list[dic
     )
 
 
+class LedgerIntegrityError(ValueError):
+    """A season with enough teams to rate whose ledger is wrong: an error on any date."""
+
+
 def assert_ledger_adds_up(df: pl.DataFrame, season: int) -> dict:
     """Refuse a ledger that does not add up to the season ratings it explains.
 
     Returns the per-season gate record (teams, games, largest sum gap) for the card.
 
     Raises:
-        ValueError: Fewer than :data:`MIN_LEDGER_TEAMS` teams, a game without exactly two
-            rows, a non-finite rating or share, a missing team name, or a team whose shares
-            miss its ``adj_em`` by more than :data:`LEDGER_SUM_TOL`.
+        LedgerIntegrityError: A game without exactly two rows, a non-finite rating or share, a
+            missing team name, or a team whose shares miss its ``adj_em`` by more than
+            :data:`LEDGER_SUM_TOL`.
+        ValueError: Fewer than :data:`MIN_LEDGER_TEAMS` teams (whatever else is wrong), which
+            early in a season only means it is too young.
     """
     problems = []
     teams = df["team_id"].n_unique()
@@ -281,7 +287,8 @@ def assert_ledger_adds_up(df: pl.DataFrame, season: int) -> dict:
     if gap is None or not gap <= LEDGER_SUM_TOL:
         problems.append(f"shares miss adj_em by up to {gap}")
     if problems:
-        raise ValueError(
+        error = ValueError if teams < MIN_LEDGER_TEAMS else LedgerIntegrityError
+        raise error(
             f"mbb_team_adjustment_ledger: season {season}: {'; '.join(problems)}"
             " -- refusing to publish"
         )
@@ -305,8 +312,10 @@ def build_adjustment_ledger(
         order. A season that cannot be rated yet (before Dec 1) is reported and left out.
 
     Raises:
-        ValueError: If a season is below :data:`MIN_SEASON_LEDGER`, or cannot be rated or fails
-            :func:`assert_ledger_adds_up` on or after Dec 1 of its first calendar year.
+        LedgerIntegrityError: If a season with enough teams fails :func:`assert_ledger_adds_up`,
+            on any date.
+        ValueError: If a season is below :data:`MIN_SEASON_LEDGER`, or cannot be rated or has too
+            few teams on or after Dec 1 of its first calendar year.
     """
     if compute is None:
         from sportsdataverse.mbb import mbb_adjustment_ledger
@@ -326,12 +335,17 @@ def build_adjustment_ledger(
                 gate=assert_ledger_adds_up,
                 min_season=MIN_SEASON_LEDGER,
             )
+        except LedgerIntegrityError:
+            raise
         except ValueError as exc:
             if season < MIN_SEASON_LEDGER or today >= dt.date(season - 1, 12, 1):
                 raise
             print(
                 f"mbb_team_adjustment_ledger: season {season} is too young to rate, skipped: {exc}"
             )
+    for r in results:
+        # ties the card's gate record to the exact file it was measured on
+        r["gate"]["sha256"] = hashlib.sha256(Path(r["path"]).read_bytes()).hexdigest()
     return results
 
 

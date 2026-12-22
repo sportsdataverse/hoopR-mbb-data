@@ -33,7 +33,7 @@ def _add_common(p: argparse.ArgumentParser, default_out: str, default_tag: str) 
     p.add_argument(
         "--seasons",
         required=True,
-        help="a season (2025) or an inclusive range (2002:2026); hoopR end-year convention",
+        help="a season (2025) or an inclusive range (2002:2026); wehoop end-year convention",
     )
     p.add_argument("--out", default=default_out)
     p.add_argument("--tag", default=default_tag)
@@ -47,19 +47,19 @@ def _add_common(p: argparse.ArgumentParser, default_out: str, default_tag: str) 
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="mbb_model_publish")
+    ap = argparse.ArgumentParser(prog="wbb_model_publish")
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     r = sub.add_parser("ratings", help="build + publish opponent-adjusted team ratings")
-    _add_common(r, "out/mbb_ratings", "mbb_ratings")
+    _add_common(r, "out/wbb_ratings", "wbb_ratings")
 
     v = sub.add_parser("player-value", help="build + publish per-player box Plus/Minus")
-    _add_common(v, "out/mbb_player_value", "mbb_player_value")
+    _add_common(v, "out/wbb_player_value", "wbb_player_value")
 
     a = sub.add_parser(
         "adjustment-ledger", help="build + publish each game's share of a team's season AdjEM"
     )
-    _add_common(a, "out/mbb_team_adjustment_ledger", "mbb_team_adjustment_ledger")
+    _add_common(a, "out/wbb_team_adjustment_ledger", "wbb_team_adjustment_ledger")
 
     return ap
 
@@ -84,6 +84,7 @@ def _run(args, builder, card_writer, stem: str) -> int:
         args.tag,
         args.repo,
         pattern=f"{stem}_*.*",
+        seasons=[r["season"] for r in results],
         dry_run=args.dry_run,
     )
     created = " (created release)" if res.get("created_release") else ""
@@ -97,14 +98,14 @@ def _run(args, builder, card_writer, stem: str) -> int:
 def main(argv=None) -> int:
     args = build_parser().parse_args(argv)
     if args.cmd == "ratings":
-        return _run(args, build_ratings, write_ratings_card, "mbb_ratings")
+        return _run(args, build_ratings, write_ratings_card, "wbb_ratings")
     if args.cmd == "player-value":
-        return _run(args, build_player_value, _write_player_value_sidecars, "mbb_player_value")
+        return _run(args, build_player_value, _write_player_value_sidecars, "wbb_player_value")
     if args.cmd == "adjustment-ledger":
         return _run(
             args,
             build_adjustment_ledger,
             write_adjustment_ledger_card,
-            "mbb_team_adjustment_ledger",
+            "wbb_team_adjustment_ledger",
         )
     return 0

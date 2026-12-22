@@ -8,7 +8,9 @@ per-file upload -- not the ratings/BPM math (gated in sdv-py's oracle suites).
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import json
+from pathlib import Path
 
 import polars as pl
 import pytest
@@ -21,6 +23,7 @@ from mbb_model_publish.builders import (
     MIN_SEASON_LEDGER,
     QUALIFIED_MIN_MINUTES,
     RATINGS_LEVEL_BANDS,
+    LedgerIntegrityError,
     assert_ledger_adds_up,
     assert_ratings_level,
     build_adjustment_ledger,
@@ -406,6 +409,8 @@ def test_ledger_writes_each_season_with_its_gate_and_card(tmp_path):
     card = json.loads(write_adjustment_ledger_card(results, tmp_path).read_text(encoding="utf-8"))
     assert card["tag"] == "mbb_team_adjustment_ledger"
     assert set(card["gates_by_season"]) == {str(MIN_SEASON_LEDGER), "2026"}
+    shipped = (tmp_path / "mbb_team_adjustment_ledger_2026.parquet").read_bytes()
+    assert card["gates_by_season"]["2026"]["sha256"] == hashlib.sha256(shipped).hexdigest()
 
 
 def test_ledger_floor_is_its_own_and_is_not_a_young_season_skip(tmp_path):
@@ -451,6 +456,43 @@ def test_ledger_skips_a_season_too_young_to_rate_and_only_then(tmp_path):
         assert not (tmp_path / "mbb_team_adjustment_ledger_2027.parquet").exists()
         with pytest.raises(ValueError):
             build_adjustment_ledger([2027], tmp_path, compute=compute, today=dt.date(2026, 12, 1))
+
+
+def test_ledger_integrity_failure_is_an_error_even_early_in_the_season(tmp_path):
+    def wrong(season):
+        return _ledger().with_columns(pl.col("contribution_em") + 1e-3)
+
+    with pytest.raises(LedgerIntegrityError, match="miss adj_em"):
+        build_adjustment_ledger([2027], tmp_path, compute=wrong, today=dt.date(2026, 11, 20))
+
+
+def test_ledger_cli_never_uploads_a_leftover_season(tmp_path, monkeypatch):
+    """A reused --out can hold an earlier 2027 file; a run that skips 2027 must not ship it."""
+    import mbb_model_publish.cli as cli
+
+    leftover = tmp_path / "mbb_team_adjustment_ledger_2027.parquet"
+    leftover.write_bytes(b"old")
+    uploads: list = []
+
+    def upload(*args, **kwargs):
+        return upload_artifacts(
+            *args, **kwargs, runner=uploads.append, exists_check=lambda tag, repo: True
+        )
+
+    monkeypatch.setattr(cli, "fetch_release_card", lambda *a, **k: None)
+    monkeypatch.setattr(cli, "upload_artifacts", upload)
+    monkeypatch.setattr(
+        cli,
+        "build_adjustment_ledger",
+        lambda seasons, out: build_adjustment_ledger([2026], out, compute=lambda s: _ledger()),
+    )
+    assert main(["adjustment-ledger", "--seasons", "2026:2027", "--out", str(tmp_path)]) == 0
+    sent = {Path(a).name for call in uploads for a in call if str(tmp_path) in a}
+    assert sent == {
+        "mbb_team_adjustment_ledger_2026.parquet",
+        "mbb_team_adjustment_ledger_card.json",
+    }
+    assert leftover.read_bytes() == b"old"
 
 
 def test_ledger_cli_publishes_nothing_for_a_young_season(tmp_path, monkeypatch, capsys):
