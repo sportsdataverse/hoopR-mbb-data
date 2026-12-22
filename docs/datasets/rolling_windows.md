@@ -21,7 +21,7 @@ Shooting form: each player's field-goal percentage (all attempts, and threes) ov
 | **R** | `hoopR::load_mbb_rolling_windows()` |
 | **Python** | `sportsdataverse.mbb.load_mbb_rolling_windows()` |
 
-These loaders are not released yet; they follow the first published files.
+These loaders are in the GitHub versions of hoopR and sportsdataverse; they reach CRAN and PyPI with the next releases.
 
 ## Join keys
 
@@ -32,7 +32,7 @@ These loaders are not released yet; they follow the first published files.
 
 ## Automation
 
-`.github/workflows/daily_mbb.yml` -- the daily `-l python` run builds and publishes this dataset only while the repository variable `SDV_PUBLISH_DERIVED` is `1`. `scripts/daily_mbb_data_processor.sh -l derived` (the workflow's `derived_only` input) builds and publishes past seasons. There is no R version.
+`.github/workflows/daily_mbb.yml` -- the daily `-l python` run builds and publishes this dataset, unless the repository variable `SDV_PUBLISH_DERIVED` is `0`. `scripts/daily_mbb_data_processor.sh -l derived` (the workflow's `derived_only` input) builds and publishes past seasons. There is no R version.
 
 ## Columns
 

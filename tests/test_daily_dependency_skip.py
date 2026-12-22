@@ -277,4 +277,4 @@ def test_derived_datasets_are_off_in_the_daily_run_until_switched_on():
     assert sh.index(gate) < sh.index('run_py_derived "$DS"')
     assert "SDV_PUBLISH_DERIVED=1;;" in sh  # `-l derived` asks for them by name
     yml = (SH.parents[1] / ".github/workflows/daily_mbb.yml").read_text(encoding="utf-8")
-    assert "SDV_PUBLISH_DERIVED: ${{ vars.SDV_PUBLISH_DERIVED }}" in yml and "-l derived" in yml
+    assert "SDV_PUBLISH_DERIVED: ${{ vars.SDV_PUBLISH_DERIVED || '1' }}" in yml and "-l derived" in yml
