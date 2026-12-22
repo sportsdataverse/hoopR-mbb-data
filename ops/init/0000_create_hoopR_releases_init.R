@@ -115,7 +115,10 @@ local({
     espn_mens_college_basketball_team_season_stats    = "MBB Team Season Stats Data (from ESPN)",
     espn_mens_college_basketball_standings            = "MBB Standings Data (from ESPN)",
     espn_mens_college_basketball_game_rosters         = "MBB Per-Game Rosters Data (from ESPN)",
-    espn_mens_college_basketball_officials            = "MBB Per-Game Officials Data (from ESPN)"
+    espn_mens_college_basketball_officials            = "MBB Per-Game Officials Data (from ESPN)",
+    espn_mens_college_basketball_rolling_windows      = "MBB Rolling Shooting Windows (from ESPN)",
+    ncaa_mbb_metric_curves                            = "MBB Field-Goal Percentage by Shot Distance (from stats.ncaa.org)",
+    espn_mens_college_basketball_percentiles          = "MBB Percentiles of Team-Game Rates (from ESPN)"
   )
   for (tag in names(mbb_new)) {
     tryCatch(

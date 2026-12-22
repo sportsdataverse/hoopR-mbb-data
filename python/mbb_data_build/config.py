@@ -11,7 +11,7 @@ ESPN slug, same pattern as the WBB/WNBA siblings).
 Deltas vs the hoopR-nba-data/nba_data_build template (one step removed from
 the wehoop-wnba-data original):
 
-* **No draft dataset.** MBB (college) has no draft -- 14 datasets, not 15.
+* **No draft dataset.** MBB (college) has no draft.
 * MBB officials have no dedicated raw directory -- projected from the
   ``game_rosters/json`` sidecar's ``gameInfo.officials[]`` (script 10), so
   the officials manifest endpoint points at ``game_rosters``, not
@@ -277,6 +277,45 @@ REGISTRY: dict[str, DatasetSpec] = {
         # mbb_13_player_crosswalk_creation.R: sportsdataverse_type =.
         sdv_type="player crosswalk data",
     ),
+    # Derived datasets (ACC-2026-0365), sdv-py's cross-league contracts
+    # (`sportsdataverse.analytics`). Built from this repo's own tree, except
+    # metric_curves, which reads the `ncaa_mbb_shots` release (stats.ncaa.org shot
+    # charts; few of ESPN's plays carry a shot location before 2025-26).
+    # `entity_id` / `team_id` are TEXT in the contract every league shares, and
+    # `id_source` names their namespace.
+    "rolling_windows": DatasetSpec(
+        "rolling_windows",
+        "rolling_windows",
+        _T + "rolling_windows",
+        "rolling_windows",
+        write_tree_csv=False,
+        sdv_type="rolling windows data",
+    ),
+    "metric_curves": DatasetSpec(
+        "metric_curves",
+        "metric_curves",
+        "ncaa_mbb_metric_curves",
+        "metric_curves",
+        write_tree_csv=False,
+        rds_type="NCAA MBB metric_curves from hoopR data repository",
+        sdv_type="metric curves data",
+    ),
+    "percentiles": DatasetSpec(
+        "percentiles",
+        "percentiles",
+        _T + "percentiles",
+        "percentiles",
+        write_tree_csv=False,
+    ),
+}
+
+#: First season each derived dataset is built for; ``build_season`` refuses an earlier one. ESPN's
+#: shots run without a gap from 2006 (2003 has 18 games, 2004 and 2005 none), its team box from 2005
+#: (2003 and 2004 hold 1 and 12 games), and the stats.ncaa.org shot charts from 2019.
+FIRST_SEASON: dict[str, int] = {
+    "rolling_windows": 2006,
+    "metric_curves": 2019,
+    "percentiles": 2005,
 }
 
 
@@ -304,5 +343,8 @@ PKG_FUNCTION: dict[str, str] = {
     "espn_mens_college_basketball_standings": "hoopR::load_mbb_standings()",
     "espn_mens_college_basketball_team_boxscores": "hoopR::load_mbb_team_box()",
     "espn_mens_college_basketball_team_season_stats": "hoopR::load_mbb_team_stats()",
+    "espn_mens_college_basketball_rolling_windows": "sportsdataverse.mbb.load_mbb_rolling_windows()",
+    "espn_mens_college_basketball_percentiles": "sportsdataverse.mbb.load_mbb_percentiles()",
+    "ncaa_mbb_metric_curves": "sportsdataverse.mbb.load_ncaa_mbb_metric_curves()",
     "mbb_crosswalk": "hoopR::load_mbb_player_crosswalk()",
 }

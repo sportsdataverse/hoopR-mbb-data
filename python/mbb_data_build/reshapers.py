@@ -816,6 +816,89 @@ def schedule_crosswalk_builder(season: int, *, raw_root: Path, base: Path) -> pl
     return add_ncaa_contest_id(df, season)  # stats.ncaa.org contest ids (2010+)
 
 
+def _tree_season(
+    base: Path, dataset: str, season: int, columns: list[str] | None = None
+) -> pl.DataFrame:
+    """One built season out of the tree; a missing file raises, it is never a shorter history."""
+    from mbb_data_build.config import REGISTRY
+
+    spec = REGISTRY[dataset]
+    path = Path(base) / dataset / "parquet" / f"{spec.stem}_{season}.parquet"
+    if not path.exists():
+        raise MissingInputError(f"{dataset} {season}: {path} is not built")
+    return pl.read_parquet(path, columns=columns)
+
+
+def rolling_windows_builder(season: int, *, raw_root: Path, base: Path) -> pl.DataFrame:
+    """Each shooter's last-50 / last-200 attempt form through ``season``.
+
+    sdv-py's ``college_shot_events`` + ``rolling_windows`` over the tree's ESPN shots, this season
+    and every one back to the 2006 floor, dated by the tree's schedules. ESPN's athlete ids follow a
+    player across seasons and schools, so ``career_baseline`` covers a transfer's whole career.
+
+    Events are made one FULL season at a time and only then cut to this season's shooters:
+    ``college_shot_events`` finds games ESPN logged twice by the share of repeated plays in the whole
+    game, which a player filter would distort. Keeping only this season's shooters changes no row,
+    since the windows are written, and ranked, for players with an attempt in ``season``.
+    """
+    from sportsdataverse.analytics.rolling_windows import (
+        COLLEGE_SHOT_COLUMNS,
+        college_shot_events,
+        rolling_windows,
+    )
+
+    from mbb_data_build.config import FIRST_SEASON
+
+    def _events(y: int) -> pl.DataFrame:
+        shots = _tree_season(base, "shots", y, list(COLLEGE_SHOT_COLUMNS))
+        return college_shot_events(shots, _tree_season(base, "schedules", y))
+
+    current = _events(season)
+    if current.is_empty():
+        return pl.DataFrame()
+    shooters = current["entity_id"].unique().implode()
+    history = [
+        _events(y).filter(pl.col("entity_id").is_in(shooters))
+        for y in range(FIRST_SEASON["rolling_windows"], season)
+    ]
+    events = pl.concat([*history, current], how="vertical")
+    return rolling_windows(events, season).with_columns(id_source=pl.lit("espn"))
+
+
+def metric_curves_builder(season: int, *, raw_root: Path, base: Path) -> pl.DataFrame:
+    """FG% by shot distance for the league, each Division I team and each player.
+
+    Reads the ``ncaa_mbb_shots`` release (stats.ncaa.org shot charts, 2019 on, refreshed daily),
+    not the tree. ``team_id`` is ESPN's; a player's ``entity_id`` is the NCAA id, which is new every
+    season. A season with no file yet gives no rows; a failed download raises.
+    """
+    from sportsdataverse.analytics.metric_curves import (
+        COLLEGE_SHOT_ATTEMPT_COLUMNS,
+        college_shot_attempts,
+        metric_curves,
+    )
+    from sportsdataverse.mbb import load_ncaa_mbb_shots
+
+    shots = load_ncaa_mbb_shots(seasons=[season])
+    if shots.is_empty():
+        return pl.DataFrame()
+    shots = shots.select(COLLEGE_SHOT_ATTEMPT_COLUMNS)
+    return metric_curves(college_shot_attempts(shots, "mbb"), "mbb")
+
+
+def percentiles_builder(season: int, *, raw_root: Path, base: Path) -> pl.DataFrame:
+    """The season's 99-rung ladder of team-game rates, from the tree's team_box + schedules."""
+    from sportsdataverse.analytics.basketball_percentiles import (
+        basketball_percentiles,
+        basketball_team_games,
+    )
+
+    games = basketball_team_games(
+        _tree_season(base, "team_box", season), _tree_season(base, "schedules", season), "mbb"
+    )
+    return basketball_percentiles(games)
+
+
 SEASON_BUILDERS: dict = {
     "schedules": schedules_builder,
     "shots": shots_builder,
@@ -829,11 +912,24 @@ SEASON_BUILDERS: dict = {
     "player_crosswalk": player_crosswalk_builder,
     "schedule_crosswalk": schedule_crosswalk_builder,
     "team_crosswalk": team_crosswalk_builder,
+    "rolling_windows": rolling_windows_builder,
+    "metric_curves": metric_curves_builder,
+    "percentiles": percentiles_builder,
 }
 
-#: Datasets whose builder never opens the raw repo (live-source crosswalks).
+#: Datasets whose builder never opens the raw repo (live-source crosswalks, and the
+#: derived datasets, which read this tree or a release).
 #: ``build_season`` skips the raw-root resolution for these.
-NO_RAW_INPUT: frozenset = frozenset({"player_crosswalk", "schedule_crosswalk", "team_crosswalk"})
+NO_RAW_INPUT: frozenset = frozenset(
+    {
+        "player_crosswalk",
+        "schedule_crosswalk",
+        "team_crosswalk",
+        "rolling_windows",
+        "metric_curves",
+        "percentiles",
+    }
+)
 
 
 # --- season-level post-processing (after the per-game concat) -----------------

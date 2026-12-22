@@ -26,7 +26,7 @@ import polars as pl
 
 from mbb_data_build import ingest, io, publish, reshapers
 from mbb_data_build._logging import get_logger
-from mbb_data_build.config import REGISTRY
+from mbb_data_build.config import FIRST_SEASON, REGISTRY
 
 log = get_logger()
 
@@ -81,6 +81,7 @@ def build_season(
             games but reshaped none of them; or (without ``allow_empty``) the
             schedule loaded and listed no games. For ``rosters``: most captures are
             from a later season and the files to build from instead are missing.
+            Also a derived dataset's season before its ``config.FIRST_SEASON``.
             Nothing is written or published.
 
     Example:
@@ -97,6 +98,12 @@ def build_season(
         # R carve-out. The .R creation scripts remain as the `-l R` rollback.
         raise NotImplementedError(
             f"{dataset}: no Python builder registered; see reshapers.SEASON_BUILDERS"
+        )
+    floor = FIRST_SEASON.get(dataset)
+    if floor is not None and season < floor:
+        raise SeasonBuildError(
+            f"{dataset} {season}: {dataset} starts in {floor}, the floor in config.FIRST_SEASON; "
+            "nothing built"
         )
     # All three crosswalks read LIVE ESPN/Fox/Torvik (+ sdv-py's bundled KenPom
     # directory), never the raw repo -- resolving the raw root for them would
