@@ -4,25 +4,18 @@ derived datasets only: every other dataset keeps its committed tree file
 ::notice ::mbb_data_build rolling_windows starts in 2006; season 2005 skipped
 ::notice ::mbb_data_build metric_curves starts in 2019; season 2005 skipped
 ::group::mbb_data_build percentiles 2005
-2026-12-22 08:23:22 [INFO] mbb_data_build: percentiles 2005: season-level build starting (raw=None via disk)
-2026-12-22 08:23:22 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2005.parquet (19.9KB) + percentiles_2005.rds (9.4KB), 99 rows x 27 cols; manifest n/a (not manifested)
-2026-12-22 08:23:26 [INFO] mbb_data_build: release espn_mens_college_basketball_percentiles missing on sportsdataverse/sportsdataverse-data -- creating it
-https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_percentiles
-::error ::percentiles 2005: could not read the published espn_mens_college_basketball_percentiles/percentiles_2005.parquet to compare with: no assets to download. Not published.
-2026-12-22 08:23:54 [ERROR] mbb_data_build: percentiles 2005: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 76, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 138, in build_season
-    publish.publish_dataset(spec, season, base=base, dry_run=dry_run)
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish.py", line 407, in publish_dataset
-    publish_guard.check(
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\publish_guard.py", line 394, in check
-    raise PublishGuardError(
-mbb_data_build.publish_guard.PublishGuardError: percentiles 2005: could not read the published espn_mens_college_basketball_percentiles/percentiles_2005.parquet to compare with: no assets to download. The tree is back at its last commit; the refused files are in C:\Users\RUNNER~1\AppData\Local\Temp\refused_skfjdnbt. Not published; the release keeps its current file. If the loss is intended, rerun with SDV_SKIP_PUBLISH_GUARD=1.
-2026-12-22 08:23:54 [ERROR] mbb_data_build: percentiles: season(s) [2005] FAILED; see the errors above
-::warning ::mbb_data_build percentiles for season 2005 exited with code 1 (derived dataset; non-fatal in the daily run)
+2026-12-22 08:43:43 [INFO] mbb_data_build: percentiles 2005: season-level build starting (raw=None via disk)
+2026-12-22 08:43:44 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2005.parquet (19.9KB) + percentiles_2005.rds (9.4KB), 99 rows x 27 cols; manifest n/a (not manifested)
+2026-12-22 08:43:48 [INFO] mbb_data_build: percentiles 2005: publish guard ok
+2026-12-22 08:43:48 [INFO] mbb_data_build: uploading percentiles_2005.rds (9.4KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:43:49 [INFO] mbb_data_build: uploaded percentiles_2005.rds -> espn_mens_college_basketball_percentiles (asset 1/3)
+2026-12-22 08:43:49 [INFO] mbb_data_build: uploading percentiles_2005.csv (33.1KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:43:51 [INFO] mbb_data_build: uploaded percentiles_2005.csv -> espn_mens_college_basketball_percentiles (asset 2/3)
+2026-12-22 08:43:51 [INFO] mbb_data_build: uploading percentiles_2005.parquet (19.9KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:43:52 [INFO] mbb_data_build: uploaded percentiles_2005.parquet -> espn_mens_college_basketball_percentiles (asset 3/3)
+2026-12-22 08:43:58 [INFO] mbb_data_build: stamped espn_mens_college_basketball_percentiles with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 08:43:58 [INFO] mbb_data_build: percentiles 2005: done -- 99 rows in 14.3s
+2026-12-22 08:43:58 [INFO] mbb_data_build: percentiles 2005: season complete -- 99 rows
 ::endgroup::
-season 2005 EXIT=1
-nothing to commit for: MBB Data Updated (Start: 2005 End: 2005)
+season 2005 EXIT=0
+pushed: MBB Data Updated (Start: 2005 End: 2005) (attempt 1)
