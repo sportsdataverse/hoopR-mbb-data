@@ -109,27 +109,127 @@ def test_another_teams_squad_in_one_game_is_left_out(built_2025):
     assert not _pairs(played) & wrong
 
 
-def test_one_or_two_players_listed_once_are_kept(tmp_path):
-    """A team also dresses a walk-on or two for a single game; only a group of three or more is a wrong squad."""
+#: Redhawks regulars, and four of the 12 players 401719238 files under them.
+SEMO = pl.col("team_id") == SOUTHEAST_MISSOURI
+MISFILED_GAME = 401719238
+
+
+def _semo_2025(tmp_path, change) -> set[int]:
+    """Southeast Missouri State's 2025 roster after ``change`` has edited the season's real files.
+
+    ``change`` gets the game rosters, the box scores, and the team's 12 misfiled and its other players.
+    """
     shutil.copytree(BASE, tmp_path / "mbb", ignore=shutil.ignore_patterns("raw"))
-    path = tmp_path / "mbb/game_rosters/parquet/game_rosters_2025.parquet"
-    games = pl.read_parquet(path)
-    of_team = pl.col("team_id") == SOUTHEAST_MISSOURI
-    once = (
-        games.filter(of_team)
+    paths = [
+        tmp_path / f"mbb/{name}/parquet/{name}_2025.parquet"
+        for name in ("game_rosters", "player_box")
+    ]
+    games, box = (pl.read_parquet(path) for path in paths)
+    times = (
+        games.filter(SEMO)
         .drop_nulls("athlete_id")
         .group_by("athlete_id")
         .agg(pl.col("game_id").n_unique().alias("n"))
-        .filter(pl.col("n") == 1)["athlete_id"]
-        .sort()
+        .sort("n", "athlete_id")
     )
-    assert len(once) == 12
-    two, others = once.head(2), once.tail(10)
-    games.filter(
-        ~(of_team & pl.col("athlete_id").is_in(others.implode()).fill_null(False))
-    ).write_parquet(path)
-    built = _pairs(reshapers._rosters_from_games(2025, tmp_path / "mbb"))
-    assert {(SOUTHEAST_MISSOURI, player) for player in two} <= built
+    misfiled = times.filter(pl.col("n") == 1)["athlete_id"].to_list()
+    regulars = times.filter(pl.col("n") > 1)["athlete_id"].to_list()
+    assert len(misfiled) == 12
+    for path, frame in zip(paths, change(games, box, misfiled, regulars), strict=True):
+        frame.write_parquet(path)
+    built = reshapers._rosters_from_games(2025, tmp_path / "mbb").filter(SEMO)
+    return set(built["athlete_id"].cast(pl.Int64))
+
+
+def _without(games: pl.DataFrame, players: list[int]) -> pl.DataFrame:
+    return games.filter(~(SEMO & pl.col("athlete_id").is_in(players).fill_null(False)))
+
+
+def test_one_or_two_players_listed_once_are_kept(tmp_path):
+    """A team also dresses a walk-on or two for a single game; only a group of three or more is a wrong squad."""
+    two = []
+
+    def change(games, box, misfiled, regulars):
+        two.extend(misfiled[:2])
+        return _without(games, misfiled[2:]), box
+
+    built = _semo_2025(tmp_path, change)
+    assert set(two) <= built
+
+
+def test_three_players_listed_once_are_a_wrong_squad(tmp_path):
+    three = []
+
+    def change(games, box, misfiled, regulars):
+        three.extend(misfiled[:3])
+        return _without(games, misfiled[3:]), box
+
+    built = _semo_2025(tmp_path, change)
+    assert built
+    assert not built & set(three)
+
+
+def test_players_listed_once_in_different_games_are_kept(tmp_path):
+    """Each of the three is moved to a game of their own, as three walk-ons on three nights would be."""
+    three = []
+
+    def change(games, box, misfiled, regulars):
+        three.extend(misfiled[:3])
+        others = games.filter(SEMO, pl.col("game_id") != MISFILED_GAME)["game_id"].unique().sort()
+        to = dict(zip(three, others.head(3).to_list(), strict=True))
+        own = pl.col("athlete_id").replace_strict(to, default=None, return_dtype=pl.Int32)
+        moved = pl.when(SEMO).then(own).fill_null(pl.col("game_id"))
+        return _without(games, misfiled[3:]).with_columns(moved.alias("game_id")), box
+
+    built = _semo_2025(tmp_path, change)
+    assert set(three) <= built
+
+
+def test_a_wrong_squad_is_not_told_apart_in_a_short_season(tmp_path):
+    """In a team's first six games, players it lists once are as likely its own."""
+    wrong = []
+
+    def change(games, box, misfiled, regulars):
+        wrong.extend(misfiled)
+        others = games.filter(SEMO, pl.col("game_id") != MISFILED_GAME)["game_id"].unique().sort()
+        first = [MISFILED_GAME, *others.head(5).to_list()]
+        keep = ~SEMO | pl.col("game_id").is_in(first)
+        return games.filter(keep), box.filter(keep)
+
+    built = _semo_2025(tmp_path, change)
+    assert set(wrong) <= built
+
+
+def test_regulars_without_a_minute_are_kept(tmp_path):
+    """Being on the bench all season is not a wrong squad: they are listed game after game."""
+    bench = []
+
+    def change(games, box, misfiled, regulars):
+        bench.extend(regulars[-3:])
+        sat = SEMO & pl.col("athlete_id").is_in(bench)
+        return games, box.with_columns(
+            pl.when(sat).then(None).otherwise("minutes").alias("minutes")
+        )
+
+    built = _semo_2025(tmp_path, change)
+    assert set(bench) <= built
+
+
+def test_players_listed_once_who_played_are_kept(tmp_path):
+    """The three with the most games played, cut down to one game they all played in."""
+    starters = []
+
+    def change(games, box, misfiled, regulars):
+        played = box.filter(SEMO, pl.col("minutes") > 0)
+        most = played.group_by("athlete_id").len().sort(["len", "athlete_id"])["athlete_id"]
+        starters.extend(most.tail(3).to_list())
+        together = played.filter(pl.col("athlete_id").is_in(starters)).group_by("game_id").len()
+        game = together.filter(pl.col("len") == 3)["game_id"].min()
+        cut = (SEMO & pl.col("athlete_id").is_in(starters)).fill_null(False)
+        return games.filter(~(cut & (pl.col("game_id") != game))), box
+
+    built = _semo_2025(tmp_path, change)
+    assert set(starters) <= built
 
 
 def test_a_game_without_a_box_score_keeps_its_place_in_the_season(tmp_path):
@@ -149,8 +249,11 @@ def test_game_rosters_left_from_an_earlier_build_are_refused(tmp_path):
     games = pl.read_parquet(path)
     ids = games["game_id"].unique().sort()
     games.filter(pl.col("game_id").is_in(ids.head(ids.len() // 2).implode())).write_parquet(path)
-    with pytest.raises(reshapers.MissingInputError, match="rebuild game_rosters first"):
-        reshapers._rosters_from_games(2025, tmp_path / "mbb")
+    (tmp_path / "no_captures/mbb").mkdir(parents=True)
+    # refused with or without captures: the season would lack its later signings
+    for raw_root in (RAW, tmp_path / "no_captures"):
+        with pytest.raises(build.SeasonBuildError, match="rebuild game_rosters first"):
+            build.build_season("rosters", 2025, base=tmp_path / "mbb", raw_root=raw_root)
 
 
 def test_stand_in_entries_are_not_players(built_2025):
@@ -212,23 +315,43 @@ def test_captures_of_the_season_itself_are_still_used(raw_2026):
     assert left.equals(published.sort(KEYS).select(pl.col(cols).cast(pl.String)))
 
 
-def _file_capture(root: Path, team_id: int, year: int) -> None:
-    payload = json.loads((RAW / CAPTURES / f"2025/{DUKE}.json").read_text())
-    payload["season"]["year"] = year
+def _captures(root: Path, years: dict[int, int]) -> Path:
+    """The two real captures filed under 2026, each saying the year given for its team."""
     folder = root / CAPTURES / "2026"
-    folder.mkdir(parents=True, exist_ok=True)
-    (folder / f"{team_id}.json").write_text(json.dumps(payload))
+    folder.mkdir(parents=True)
+    for team_id, year in years.items():
+        payload = json.loads((RAW / CAPTURES / f"2025/{team_id}.json").read_text())
+        payload["season"]["year"] = year
+        (folder / f"{team_id}.json").write_text(json.dumps(payload))
+    return root
 
 
-def test_a_few_early_pages_do_not_discard_the_seasons_captures(tmp_path):
+def test_a_team_that_moved_on_early_comes_from_the_games(tmp_path):
     """17 of the 699 pages filed under 2025 kept the old year after ESPN had moved the rest on."""
-    for team_id, year in ((1, 2026), (2, 2026), (3, 2027)):
-        _file_capture(tmp_path, team_id, year)
-    built = reshapers.rosters_builder(2026, raw_root=tmp_path, base=BASE)
-    assert built["status_id"].null_count() == 0
-    _file_capture(tmp_path, 2, 2027)
-    built = reshapers.rosters_builder(2026, raw_root=tmp_path, base=BASE)
-    assert built["status_id"].null_count() == built.height
+    raw = _captures(tmp_path / "one", {KENTUCKY: 2026, DUKE: 2027})
+    built = reshapers.rosters_builder(2026, raw_root=raw, base=BASE)
+    raw = _captures(tmp_path / "all", {KENTUCKY: 2026, DUKE: 2026})
+    captured = reshapers.rosters_builder(2026, raw_root=raw, base=BASE)
+    games = reshapers._rosters_from_games(2026, BASE)
+    stayed, moved = pl.col("team_id") == KENTUCKY, pl.col("team_id") == DUKE
+    assert built.schema == captured.schema
+    assert built.filter(stayed).equals(captured.filter(stayed))
+    assert built.filter(moved).equals(games.filter(moved))
+    assert built.height == captured.filter(stayed).height + games.filter(moved).height
+
+
+def test_a_team_that_moved_on_early_fails_without_the_games(tmp_path):
+    """Leaving the published file up is better than publishing the season without the team."""
+    raw = _captures(tmp_path, {KENTUCKY: 2026, DUKE: 2027})
+    with pytest.raises(reshapers.MissingInputError, match="rosters 2026"):
+        reshapers.rosters_builder(2026, raw_root=raw, base=tmp_path)
+
+
+def test_no_page_is_used_when_most_moved_on():
+    kept, moved = {"season": {"year": 2026}}, {"season": {"year": 2027}}
+    assert reshapers._own_rosters({1: kept, 2: moved, 3: moved}, 2026) == {}
+    assert reshapers._own_rosters({1: kept, 2: moved}, 2026) == {1: kept}
+    assert reshapers._own_rosters({1: kept, 2: kept}, 2026) == {1: kept, 2: kept}
 
 
 def test_later_captures_without_the_season_files_fail_the_build(tmp_path):

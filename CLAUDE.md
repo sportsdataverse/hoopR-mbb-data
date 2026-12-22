@@ -239,8 +239,10 @@ no bio or team colors), from `python/` as the daily script does:
   published from captures the guard then refuses it, because the `status_*` columns would become null.
 - ESPN files another school's squad, or a women's team, under a team in a few single games (401719238 in 2025).
   `_drop_misfiled` leaves out three or more players a team lists only in the same one game without a minute played.
-- The R script (`espn_mbb_04`) can't build from the game rosters. For such a season it publishes no rosters, uploads the
-  manifest unchanged and exits 0.
+- When only a few teams' captures are from a later season, those teams come from the game rosters and the rest from
+  their captures. The build fails (exit 1) when the three files are missing or `game_rosters` is older than `player_box`.
+- The R script (`espn_mbb_04`) can't build from the game rosters. With even one such capture it publishes no rosters,
+  uploads the manifest unchanged and exits 0.
 
 ## Conventions
 
