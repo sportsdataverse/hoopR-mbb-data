@@ -1,0 +1,47 @@
+From https://github.com/sportsdataverse/hoopR-mbb-data
+ * branch            main       -> FETCH_HEAD
+derived datasets only: every other dataset keeps its committed tree file
+::group::mbb_data_build rolling_windows 2024
+2026-12-22 08:58:00 [INFO] mbb_data_build: rolling_windows 2024: season-level build starting (raw=None via disk)
+2026-12-22 08:58:09 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2024.parquet (299.0KB) + rolling_windows_2024.rds (461.5KB), 18696 rows x 21 cols; manifest n/a (not manifested)
+2026-12-22 08:58:10 [INFO] mbb_data_build: rolling_windows 2024: publish guard ok
+2026-12-22 08:58:10 [INFO] mbb_data_build: uploading rolling_windows_2024.rds (461.5KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 08:58:11 [INFO] mbb_data_build: uploaded rolling_windows_2024.rds -> espn_mens_college_basketball_rolling_windows (asset 1/3)
+2026-12-22 08:58:11 [INFO] mbb_data_build: uploading rolling_windows_2024.csv (2.2MB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 08:58:13 [INFO] mbb_data_build: uploaded rolling_windows_2024.csv -> espn_mens_college_basketball_rolling_windows (asset 2/3)
+2026-12-22 08:58:13 [INFO] mbb_data_build: uploading rolling_windows_2024.parquet (299.0KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_rolling_windows
+2026-12-22 08:58:15 [INFO] mbb_data_build: uploaded rolling_windows_2024.parquet -> espn_mens_college_basketball_rolling_windows (asset 3/3)
+2026-12-22 08:58:23 [INFO] mbb_data_build: stamped espn_mens_college_basketball_rolling_windows with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 08:58:23 [INFO] mbb_data_build: rolling_windows 2024: done -- 18696 rows in 23.4s
+2026-12-22 08:58:23 [INFO] mbb_data_build: rolling_windows 2024: season complete -- 18696 rows
+::endgroup::
+::group::mbb_data_build metric_curves 2024
+2026-12-22 08:58:26 [INFO] mbb_data_build: metric_curves 2024: season-level build starting (raw=None via disk)
+2026-12-22 08:58:31 [INFO] mbb_data_build: wrote ..\mbb\metric_curves\parquet\metric_curves_2024.parquet (374.8KB) + metric_curves_2024.rds (457.4KB), 103240 rows x 14 cols; manifest n/a (not manifested)
+2026-12-22 08:58:32 [INFO] mbb_data_build: metric_curves 2024: publish guard ok
+2026-12-22 08:58:32 [INFO] mbb_data_build: uploading metric_curves_2024.rds (457.4KB) -> sportsdataverse/sportsdataverse-data:ncaa_mbb_metric_curves
+2026-12-22 08:58:33 [INFO] mbb_data_build: uploaded metric_curves_2024.rds -> ncaa_mbb_metric_curves (asset 1/3)
+2026-12-22 08:58:33 [INFO] mbb_data_build: uploading metric_curves_2024.csv (9.0MB) -> sportsdataverse/sportsdataverse-data:ncaa_mbb_metric_curves
+2026-12-22 08:58:37 [INFO] mbb_data_build: uploaded metric_curves_2024.csv -> ncaa_mbb_metric_curves (asset 2/3)
+2026-12-22 08:58:37 [INFO] mbb_data_build: uploading metric_curves_2024.parquet (374.8KB) -> sportsdataverse/sportsdataverse-data:ncaa_mbb_metric_curves
+2026-12-22 08:58:38 [INFO] mbb_data_build: uploaded metric_curves_2024.parquet -> ncaa_mbb_metric_curves (asset 3/3)
+2026-12-22 08:58:46 [INFO] mbb_data_build: stamped ncaa_mbb_metric_curves with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 08:58:46 [INFO] mbb_data_build: metric_curves 2024: done -- 103240 rows in 20.5s
+2026-12-22 08:58:46 [INFO] mbb_data_build: metric_curves 2024: season complete -- 103240 rows
+::endgroup::
+::group::mbb_data_build percentiles 2024
+2026-12-22 08:58:49 [INFO] mbb_data_build: percentiles 2024: season-level build starting (raw=None via disk)
+2026-12-22 08:58:49 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2024.parquet (19.7KB) + percentiles_2024.rds (9.2KB), 99 rows x 27 cols; manifest n/a (not manifested)
+2026-12-22 08:58:50 [INFO] mbb_data_build: percentiles 2024: publish guard ok
+2026-12-22 08:58:50 [INFO] mbb_data_build: uploading percentiles_2024.rds (9.2KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:58:52 [INFO] mbb_data_build: uploaded percentiles_2024.rds -> espn_mens_college_basketball_percentiles (asset 1/3)
+2026-12-22 08:58:52 [INFO] mbb_data_build: uploading percentiles_2024.csv (33.2KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:58:53 [INFO] mbb_data_build: uploaded percentiles_2024.csv -> espn_mens_college_basketball_percentiles (asset 2/3)
+2026-12-22 08:58:53 [INFO] mbb_data_build: uploading percentiles_2024.parquet (19.7KB) -> sportsdataverse/sportsdataverse-data:espn_mens_college_basketball_percentiles
+2026-12-22 08:58:54 [INFO] mbb_data_build: uploaded percentiles_2024.parquet -> espn_mens_college_basketball_percentiles (asset 3/3)
+2026-12-22 08:59:03 [INFO] mbb_data_build: stamped espn_mens_college_basketball_percentiles with timestamp.txt, timestamp.json, package_function.txt, package_function.json
+2026-12-22 08:59:03 [INFO] mbb_data_build: percentiles 2024: done -- 99 rows in 13.5s
+2026-12-22 08:59:03 [INFO] mbb_data_build: percentiles 2024: season complete -- 99 rows
+::endgroup::
+season 2024 EXIT=0
+pushed: MBB Data Updated (Start: 2024 End: 2024) (attempt 1)
