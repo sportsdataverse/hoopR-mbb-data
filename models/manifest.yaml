@@ -35,3 +35,10 @@ suites:
         release_tag: espn_mens_college_basketball_pbp
         wired_via: scripts/daily_mbb_data_processor.sh
         notes: "Sole publisher of the pbp asset in the daily data processor; publish.py refuses an un-enriched pbp parquet (2026-08 strip incident)."
+      adjustment_ledger:
+        stage: python/mbb_model_04_adjustment_ledger.py
+        wraps: mbb_model_publish adjustment-ledger
+        wraps_token: '"adjustment-ledger"'
+        release_tag: mbb_team_adjustment_ledger
+        wired_via: .github/workflows/mbb_models_cron.yml
+        notes: "Compute-on-demand (engine in sdv-py); card sidecar is the per-publish ledger. Gate at publish: builders.assert_ledger_adds_up. A season too young to rate (before Dec 1) is skipped, not failed."

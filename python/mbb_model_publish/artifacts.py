@@ -24,6 +24,14 @@ _RELEASE_BODY = {
         "scores sum to the team's adjusted efficiency margin). Built by sdv-py "
         "`mbb_box_bpm()` over the released ESPN player boxscores."
     ),
+    "mbb_team_adjustment_ledger": (
+        "How each game adds up to a men's college basketball team's season "
+        "AdjEM, one row per team per game, 2005 on: the opponent-adjusted "
+        "offense, defense and margin, the game's share of the season rating "
+        "(`contribution_em`) and how far the game moved it (`loo_influence`). "
+        "Built by sdv-py `mbb_adjustment_ledger()` over the released ESPN "
+        "schedule + team boxscores."
+    ),
 }
 
 
@@ -35,6 +43,7 @@ _RELEASE_BODY = {
 PKG_FUNCTION: dict[str, str] = {
     "mbb_player_value": "sportsdataverse.mbb.load_mbb_player_value()",
     "mbb_ratings": "sportsdataverse.mbb.load_mbb_ratings()",
+    "mbb_team_adjustment_ledger": "sportsdataverse.mbb.load_mbb_team_adjustment_ledger()",
 }
 _PRODUCER = "python/mbb_model_publish/artifacts.py"
 
@@ -51,6 +60,25 @@ def _gh_release_exists(tag: str, repo: str) -> bool:
         timeout=GH_TIMEOUT_SECONDS,
     )
     return r.returncode == 0
+
+
+def fetch_release_card(tag: str, repo: str, name: str, *, get=None) -> dict | None:
+    """Download the published ``name`` card from the ``tag`` release; ``None`` if absent.
+
+    Only a 404 (no release yet, or no such asset) means "start a fresh card".
+    Every other failure raises: falling back to a fresh card would overwrite
+    the published per-season record with this run's seasons only. ``get`` is
+    injectable for hermetic testing.
+    """
+    if get is None:
+        import requests
+
+        get = requests.get
+    resp = get(f"https://github.com/{repo}/releases/download/{tag}/{name}", timeout=60)
+    if resp.status_code == 404:
+        return None
+    resp.raise_for_status()
+    return resp.json()
 
 
 def upload_artifacts(

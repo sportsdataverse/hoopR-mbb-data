@@ -297,8 +297,9 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
 - `python/mbb_model_01_ratings.py`
 - `python/mbb_model_02_player_value.py`
 - `python/mbb_model_03_wp_enrich.py`
+- `python/mbb_model_04_adjustment_ledger.py`
 
-Model release tags published from here: `espn_mens_college_basketball_pbp`, `mbb_player_value`, `mbb_ratings`
+Model release tags published from here: `espn_mens_college_basketball_pbp`, `mbb_player_value`, `mbb_ratings`, `mbb_team_adjustment_ledger`
 
 ## License
 

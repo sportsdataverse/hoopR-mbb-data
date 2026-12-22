@@ -53,9 +53,15 @@ op and its schedule.
   sha256 and write time.
 - **`espn_mens_college_basketball_pbp` — WP publish guard**: see the row above (`publish.assert_wp_enriched`).
 
+- **`mbb_team_adjustment_ledger`: sum gate** (`builders.assert_ledger_adds_up`): one row per side of every game,
+  finite ratings, a name on every row, at least 400 teams, and each team's shares within 1e-6 of its `adj_em`.
+  Observed on 2005 to 2027 built 2026-12-22: 488 (2005) to 727 teams, largest sum gap 1.2e-12. A season that can't be
+  rated before Dec 1 is skipped (in 2022, 2026 and 2027 the linked group reached 470+ teams by the tenth day); from
+  Dec 1 on it is an error.
+
 ## Operability (Track C steps 2–6)
 
 - `models/manifest.yaml` — single home for the model/stage list (guarded by `tests/test_model_manifest.py`).
 - One model = one numbered pipeline, flat in `python/` beside the data stages; run subsets with `scripts/mbb_models.sh`.
 - Compute-on-demand / enrichment surfaces: no fitted artifacts to commit, no fingerprint skip (living upstream inputs), card sidecars carry per-publish metadata.
-- `mbb_ratings` + `mbb_player_value` rows: see `models/manifest.yaml` (stages 01/02 wrap `mbb_model_publish ratings` / `player-value`, wired via `mbb_models_cron.yml`); engines + gates live in sdv-py, card sidecars per publish.
+- `mbb_ratings` + `mbb_player_value` + `mbb_team_adjustment_ledger` rows: see `models/manifest.yaml` (stages 01/02/04 wrap `mbb_model_publish ratings` / `player-value` / `adjustment-ledger`, wired via `mbb_models_cron.yml`); engines + gates live in sdv-py, card sidecars per publish.

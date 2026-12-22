@@ -10,14 +10,19 @@ the cfb/pwhl `*_model_publish` builders:
   season (``mbb_box_bpm``: per-player-season box Plus/Minus) plus the ADDITIVE
   ``qualified`` flag; :func:`write_player_value_coefficients` ships the fitted
   coefficient vector beside the card.
+* :func:`build_adjustment_ledger` -> one ``mbb_team_adjustment_ledger_{season}.parquet``
+  per season (``mbb_adjustment_ledger``: one row per team per game, each game's
+  share of the team's season AdjEM and how far it moved it), checked by
+  :func:`assert_ledger_adds_up`.
 
-Both compute fns load the released ESPN inputs themselves (schedule + team
+The compute fns load the released ESPN inputs themselves (schedule + team
 boxscores / player boxscores), so the builder needs no local data tree and is
 GH-Actions friendly.
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import time
@@ -31,6 +36,18 @@ import polars as pl
 # junk-sparse (2 / 23 / <100 teams). Real coverage starts at 2006 (526 teams,
 # monotonically up to ~700 by 2025).
 MIN_SEASON = 2006
+
+# ---------------------------------------------------------------------------
+# adjustment ledger. 2005 is its first season: 4,367 of 5,048 finished games have a
+# team box (86.5%) and the schedule links 488 teams, 331 of them with 10+ games.
+# 2003 and 2004 have a box for 1 and 12 games.
+MIN_SEASON_LEDGER = 2005
+# Smallest season observed: 488 teams (2005), then 493 (2021). Early in a season the
+# linked group is tiny or the solve does not settle; in 2022, 2026 and 2027 it held 470+
+# teams by the tenth day (Nov 13-19). Before Dec 1 a season that falls short is therefore
+# too young and is left unpublished; from Dec 1 it is an error.
+MIN_LEDGER_TEAMS = 400
+LEDGER_SUM_TOL = 1e-6
 
 # ---------------------------------------------------------------------------
 # player_value: the ADDITIVE ``qualified`` flag (never a filter). Derived
@@ -141,11 +158,12 @@ def _build_seasonal(
     compute,
     transform: Callable[[pl.DataFrame], pl.DataFrame] | None = None,
     gate: Callable[[pl.DataFrame, int], dict] | None = None,
+    min_season: int = MIN_SEASON,
 ) -> list[dict]:
     """Shared season loop: compute -> refuse-empty -> transform -> gate -> write ``{stem}_{season}.parquet``."""
-    too_old = [s for s in seasons if s < MIN_SEASON]
+    too_old = [s for s in seasons if s < min_season]
     if too_old:
-        raise ValueError(f"{stem}: seasons {too_old} predate the {MIN_SEASON} ESPN boxscore floor")
+        raise ValueError(f"{stem}: seasons {too_old} predate the {min_season} ESPN boxscore floor")
 
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -230,11 +248,99 @@ def build_player_value(seasons: list[int], out_dir, *, compute=None) -> list[dic
     )
 
 
-def write_ratings_card(results: list[dict], out_dir) -> Path:
+def assert_ledger_adds_up(df: pl.DataFrame, season: int) -> dict:
+    """Refuse a ledger that does not add up to the season ratings it explains.
+
+    Returns the per-season gate record (teams, games, largest sum gap) for the card.
+
+    Raises:
+        ValueError: Fewer than :data:`MIN_LEDGER_TEAMS` teams, a game without exactly two
+            rows, a non-finite rating or share, a missing team name, or a team whose shares
+            miss its ``adj_em`` by more than :data:`LEDGER_SUM_TOL`.
+    """
+    problems = []
+    teams = df["team_id"].n_unique()
+    if teams < MIN_LEDGER_TEAMS:
+        problems.append(f"{teams} linked teams (< {MIN_LEDGER_TEAMS})")
+    sides = df.group_by("game_id").agg(pl.len().alias("rows"), pl.col("team_id").n_unique())
+    lopsided = sides.filter((pl.col("rows") != 2) | (pl.col("team_id") != 2)).height
+    if lopsided:
+        problems.append(f"{lopsided} games without one row per side")
+    for c in ("adj_o", "adj_d", "adj_em", "contribution_em"):
+        bad = df.filter(pl.col(c).is_null() | ~pl.col(c).is_finite()).height
+        if bad:
+            problems.append(f"{bad} rows with a non-finite {c}")
+    unnamed = df.filter(pl.col("team").is_null() | pl.col("opponent").is_null()).height
+    if unnamed:
+        problems.append(f"{unnamed} rows without a team name")
+    gap = (
+        df.group_by("team_id")
+        .agg((pl.col("contribution_em").sum() - pl.col("adj_em").first()).abs().alias("gap"))["gap"]
+        .max()
+    )
+    if gap is None or not gap <= LEDGER_SUM_TOL:
+        problems.append(f"shares miss adj_em by up to {gap}")
+    if problems:
+        raise ValueError(
+            f"mbb_team_adjustment_ledger: season {season}: {'; '.join(problems)}"
+            " -- refusing to publish"
+        )
+    return {"teams": teams, "games": sides.height, "max_sum_gap": gap}
+
+
+def build_adjustment_ledger(
+    seasons: list[int], out_dir, *, compute=None, today: dt.date | None = None
+) -> list[dict]:
+    """Build per-season adjustment ledgers and write ``mbb_team_adjustment_ledger_{season}.parquet``.
+
+    Args:
+        seasons: Seasons to build (hoopR end-year convention).
+        out_dir: Output directory (created if absent).
+        compute: Injectable ``mbb_adjustment_ledger``-shaped callable, for hermetic tests.
+            Defaults to sdv-py's ``mbb_adjustment_ledger(season, main_group=True, team_names=True)``.
+        today: The date that decides whether a season is too young to publish (default: today, UTC).
+
+    Returns:
+        List of ``{"season": int, "rows": int, "path": str, "gate": {...}}`` dicts, in input
+        order. A season that cannot be rated yet (before Dec 1) is reported and left out.
+
+    Raises:
+        ValueError: If a season is below :data:`MIN_SEASON_LEDGER`, or cannot be rated or fails
+            :func:`assert_ledger_adds_up` on or after Dec 1 of its first calendar year.
+    """
+    if compute is None:
+        from sportsdataverse.mbb import mbb_adjustment_ledger
+
+        def compute(season):
+            return mbb_adjustment_ledger(season, main_group=True, team_names=True)
+
+    today = today or dt.datetime.now(dt.timezone.utc).date()
+    results: list[dict] = []
+    for season in seasons:
+        try:
+            results += _build_seasonal(
+                [season],
+                out_dir,
+                stem="mbb_team_adjustment_ledger",
+                compute=compute,
+                gate=assert_ledger_adds_up,
+                min_season=MIN_SEASON_LEDGER,
+            )
+        except ValueError as exc:
+            if season < MIN_SEASON_LEDGER or today >= dt.date(season - 1, 12, 1):
+                raise
+            print(
+                f"mbb_team_adjustment_ledger: season {season} is too young to rate, skipped: {exc}"
+            )
+    return results
+
+
+def write_ratings_card(results: list[dict], out_dir, *, existing: dict | None = None) -> Path:
     """Write the ``mbb_ratings`` model card next to the season parquet."""
     return _write_card(
         results,
         out_dir,
+        existing=existing,
         tag="mbb_ratings",
         grain="one row per team per season",
         source=(
@@ -254,11 +360,12 @@ def write_ratings_card(results: list[dict], out_dir) -> Path:
     )
 
 
-def write_player_value_card(results: list[dict], out_dir) -> Path:
+def write_player_value_card(results: list[dict], out_dir, *, existing: dict | None = None) -> Path:
     """Write the ``mbb_player_value`` model card next to the season parquet."""
     return _write_card(
         results,
         out_dir,
+        existing=existing,
         tag="mbb_player_value",
         grain="one row per (player_id, season, team_id)",
         source=(
@@ -275,6 +382,34 @@ def write_player_value_card(results: list[dict], out_dir) -> Path:
             f"`qualified` = min >= {QUALIFIED_MIN_MINUTES:g} (additive flag, no row"
             " dropped): the floor where sd(box_bpm) first sits within 10% of its"
             " high-minute plateau on the published 2014-2026 assets.",
+        ],
+    )
+
+
+def write_adjustment_ledger_card(
+    results: list[dict], out_dir, *, existing: dict | None = None
+) -> Path:
+    """Write the ``mbb_team_adjustment_ledger`` card next to the season parquet."""
+    return _write_card(
+        results,
+        out_dir,
+        existing=existing,
+        tag="mbb_team_adjustment_ledger",
+        grain="one row per (season, game_id, team_id)",
+        source=(
+            "sdv-py sportsdataverse.mbb.mbb_adjustment_ledger(main_group=True, team_names=True)"
+            " over the released ESPN schedule + team boxscores"
+        ),
+        notes=[
+            "contribution_em is the game's share of the team's season adj_em: the shares add up to"
+            " it. loo_influence is how far the game moved adj_em (null for a team's only game).",
+            "adj_em carries no preseason prior, as in mbb_ratings.",
+            "Teams with no schedule link to the rest cannot be rated on the same scale and are"
+            " left out of their season.",
+            f"Seasons start in {MIN_SEASON_LEDGER}: 2003 and 2004 have a team box for 1 and 12 games.",
+            f"Publish gate: two rows per game, finite ratings, a name on every row, at least"
+            f" {MIN_LEDGER_TEAMS} teams, and shares within {LEDGER_SUM_TOL:g} of adj_em"
+            " (per-season record under gates_by_season).",
         ],
     )
 
@@ -329,20 +464,32 @@ def write_player_value_coefficients(out_dir, *, league: str = "mens", load=None)
     return path
 
 
-def _write_card(results, out_dir, *, tag, grain, source, notes) -> Path:
+def _write_card(results, out_dir, *, tag, grain, source, notes, existing=None) -> Path:
+    """Write ``{tag}_card.json``, merged into the ``existing`` published card.
+
+    A daily run builds one season; the release card covers every season ever
+    published. Seasons are the sorted union, a rebuilt season's rows/gate
+    entries are replaced, and every other season's record is kept untouched.
+    """
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
+    prev = existing or {}
+    built = {str(r["season"]) for r in results}
+    seasons = sorted({int(s) for s in prev.get("seasons", [])} | {r["season"] for r in results})
+    rows = {k: v for k, v in prev.get("rows_by_season", {}).items() if k not in built}
+    rows.update({str(r["season"]): r["rows"] for r in results})
+    gates = {k: v for k, v in prev.get("gates_by_season", {}).items() if k not in built}
+    gates.update({str(r["season"]): r["gate"] for r in results if r.get("gate")})
     card = {
         "tag": tag,
         "grain": grain,
         "source": source,
-        "seasons": [r["season"] for r in results],
-        "rows_by_season": {str(r["season"]): r["rows"] for r in results},
+        "seasons": seasons,
+        "rows_by_season": {str(s): rows[str(s)] for s in seasons if str(s) in rows},
         "notes": notes,
     }
-    gates = {str(r["season"]): r["gate"] for r in results if r.get("gate")}
     if gates:
-        card["gates_by_season"] = gates
+        card["gates_by_season"] = {str(s): gates[str(s)] for s in seasons if str(s) in gates}
     path = out_dir / f"{tag}_card.json"
     path.write_text(json.dumps(card, indent=2) + "\n", encoding="utf-8")
     print(f"card: {path}")
