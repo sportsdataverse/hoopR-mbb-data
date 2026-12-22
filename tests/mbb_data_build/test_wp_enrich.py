@@ -43,6 +43,7 @@ def _write_tree(tmp_path, *, aux=True):
 def _stub_gh(monkeypatch):
     calls = []
     monkeypatch.setattr(publish, "_gh", lambda args: calls.append(args))
+    monkeypatch.setattr(publish.publish_guard, "download_published", lambda *a: None)
     monkeypatch.setattr(publish, "_release_digests", lambda tag, repo: {})
     return calls
 
@@ -154,6 +155,18 @@ def test_enrich_refuses_a_compile_that_drops_an_input_column(tmp_path, monkeypat
     dropper = lambda p, s, t: _compile(p, s, t).drop("away_score")  # noqa: E731
     assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=dropper) is False
     assert calls == []
+
+
+def test_a_season_the_publish_guard_refuses_fails_without_stopping_the_range(tmp_path, monkeypatch):
+    _write_tree(tmp_path)
+    calls = _stub_gh(monkeypatch)
+
+    def refuse(*args, **kwargs):
+        raise publish.publish_guard.PublishGuardError("pbp 2025: rows fell")
+
+    monkeypatch.setattr(publish.publish_guard, "check", refuse)
+    assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=_compile) is False
+    assert not [c for c in calls if c[:2] == ["release", "upload"]]
 
 
 def test_the_mens_compile_repairs_a_quarters_clock_and_changes_nothing_else():

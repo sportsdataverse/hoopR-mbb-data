@@ -19,8 +19,8 @@ from pathlib import Path
 import pytest
 
 SH = Path(__file__).resolve().parents[1] / "scripts" / "daily_mbb_data_processor.sh"
-ORDER = ["pbp", "team_box", "player_box", "player_core", "schedules", "shots", "rosters",
-         "player_season_stats", "team_season_stats", "standings", "game_rosters", "officials"]  # fmt: skip
+ORDER = ["pbp", "team_box", "player_box", "player_core", "schedules", "shots",
+         "player_season_stats", "team_season_stats", "standings", "game_rosters", "rosters", "officials"]  # fmt: skip
 BASH = shutil.which("bash")
 
 
@@ -108,7 +108,9 @@ READERS = {
 
 
 @pytest.mark.parametrize("empty", sorted(READERS))
-def test_a_dataset_that_built_nothing_skips_its_readers_and_wp_enrich_without_failing(tmp_path, empty):
+def test_a_dataset_that_built_nothing_skips_its_readers_and_wp_enrich_without_failing(
+    tmp_path, empty
+):
     """rc 4 is handled like a failure for every dependent and for wp_enrich, but is not one."""
     r = _run(tmp_path, empty, rc=4, wp=True)
     # transitive: a skipped reader is itself "built nothing" for ITS readers

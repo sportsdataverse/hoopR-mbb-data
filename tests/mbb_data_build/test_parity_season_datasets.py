@@ -22,10 +22,10 @@ from pathlib import Path
 
 import polars as pl
 import pytest
-from mbb_data_build import ingest
+from mbb_data_build import ingest, reshapers
 
 from tests.mbb_data_build._parity_helpers import assert_parquet_parity
-from tests.mbb_data_build.conftest import RAW_ROOT, oracle_path
+from tests.mbb_data_build.conftest import RAW_ROOT, _skip_if_no_raw_checkout, oracle_path
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -45,7 +45,6 @@ def _pinned_ids(name: str) -> set[int]:
 @pytest.mark.parametrize(
     ("dataset", "stem", "keys"),
     [
-        ("rosters", "rosters", ["team_id", "athlete_id"]),
         ("team_season_stats", "team_season_stats", None),
         ("standings", "standings", None),
     ],
@@ -56,12 +55,29 @@ def test_season_dataset_parity_full_2025(dataset, stem, keys, built_base):
     all_cols = list(pl.read_parquet_schema(str(oracle)))
     keys = keys if keys is not None else all_cols
     sample = [c for c in all_cols if c not in keys]
-    # The producer writes rosters.athlete_id as Int32 (io.write_dataset). A committed
-    # season not yet republished still carries String: pin that pair. Once it
-    # is republished as Int32, no upgrade applies and dtypes must match exactly.
-    legacy = dataset == "rosters" and pl.read_parquet_schema(str(oracle))["athlete_id"] == pl.String
-    upgrades = {"athlete_id": (pl.Int32, pl.String)} if legacy else None
-    assert_parquet_parity(py, oracle, keys=keys, sample_cols=sample, dtype_upgrades=upgrades)
+    assert_parquet_parity(py, oracle, keys=keys, sample_cols=sample)
+
+
+def test_rosters_parity_2025_captures(tmp_path):
+    """The release filed ESPN's June 2026 rosters under 2025; build them under the season they describe."""
+    _skip_if_no_raw_checkout()
+    published = pl.read_parquet(oracle_path("rosters", "rosters"))
+    if reshapers.rosters_source(published):
+        pytest.skip(
+            "the 2025 file was rebuilt from its game rosters: no captured release to compare with"
+        )
+    captures = tmp_path / "raw/mbb/team_rosters/json"
+    captures.mkdir(parents=True)
+    (captures / "2026").symlink_to(RAW_ROOT / "mbb/team_rosters/json/2025")
+    py = reshapers.rosters_builder(2026, raw_root=tmp_path / "raw", base=tmp_path)
+    # the reshaper leaves athlete_id a String; io.write_dataset casts it (test_id_dtypes)
+    py = py.with_columns(pl.col("athlete_id").cast(published.schema["athlete_id"]))
+    oracle = tmp_path / "rosters_2026.parquet"
+    season = pl.lit(2026, published.schema["season"]).alias("season")
+    published.with_columns(season).write_parquet(oracle)
+    keys = ["team_id", "athlete_id"]
+    sample = [c for c in published.columns if c not in keys]
+    assert_parquet_parity(py, oracle, keys=keys, sample_cols=sample)
 
 
 # Identity columns. The released 2025 file predates two upstream changes, so the

@@ -50,7 +50,8 @@ export PYTHONUNBUFFERED=1
 export PYTHONIOENCODING=utf-8
 
 # Dependency order: pbp/team_box/player_box first (schedules reads their
-# game-id sets; shots read the pbp parquet), then the rest.
+# game-id sets; shots read the pbp parquet), then the rest. rosters come after game_rosters:
+# a season whose team pages were captured later is built from them.
 PY_DATASETS=(
     pbp
     team_box
@@ -58,14 +59,17 @@ PY_DATASETS=(
     player_core
     schedules
     shots
-    rosters
     player_season_stats
     team_season_stats
     standings
     game_rosters
+    rosters
     officials
 )
 # What each python dataset reads out of THIS run's tree (see run_py's skip).
+# rosters is left out on purpose: in season it reads only the captured team pages, and a
+# failed game_rosters, player_core or player_box must not cost the day's rosters. A past
+# season reads those three, so after a failure there, rerun it before using its rosters.
 declare -A BUILD_DEPENDS_ON=(
     [team_box]="pbp"
     [player_box]="pbp"

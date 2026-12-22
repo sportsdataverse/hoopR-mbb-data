@@ -187,7 +187,7 @@ def enrich_and_publish(
         # publish_dataset re-reads the parquet just written and refuses it unless
         # both WP columns are present and finite -- the assertion is on the file.
         publish.publish_dataset(spec, season, base=base, dry_run=False)
-    except publish.UnenrichedPbpError as exc:
+    except (publish.UnenrichedPbpError, publish.publish_guard.PublishGuardError) as exc:
         log.error("wp %s %s: %s", league, season, exc)
         return False
     log.info(

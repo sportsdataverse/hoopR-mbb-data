@@ -201,3 +201,14 @@ def test_plays_without_a_passer_column_ship_null_player_columns():
 def test_the_offense_id_follows_the_frame_team_id_dtype():
     pbp = _fixture("pbp").with_columns(pl.col("team_id").cast(pl.Int64))
     assert pbp_with_second_chance(pbp).schema["offense_team_id"] == pl.Int64
+
+
+def test_a_season_without_largest_lead_still_ships_the_column():
+    """2003 and 2004 summaries carry none (NM-0392); every other season has it, as String."""
+    box = _fixture("team_box")
+    assert box.schema["largest_lead"] == pl.Utf8
+    out = team_box_season_postprocess(box.drop("largest_lead"), base="nonexistent-base")
+    assert out.schema["largest_lead"] == pl.Utf8
+    assert out["largest_lead"].null_count() == out.height
+    kept = team_box_season_postprocess(box, base="nonexistent-base")
+    assert kept["largest_lead"].equals(box["largest_lead"])
