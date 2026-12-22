@@ -10,7 +10,10 @@
 # separate serialize step. The pbp release asset is published by the WP
 # enrichment step (after schedules + team_box exist), never by the pbp build.
 #
-# Usage: bash scripts/daily_mbb_data_processor.sh -s 2026 -e 2026 [-l python|R]
+# Usage: bash scripts/daily_mbb_data_processor.sh -s 2026 -e 2026 [-l python|R|derived]
+#
+# -l derived builds and publishes ONLY rolling_windows, metric_curves and percentiles for
+# the season range, from the committed tree.
 set -uo pipefail
 
 # -l selects the language for the raw-derived datasets. Python is the
@@ -25,19 +28,22 @@ while getopts s:e:l: flag; do
     s) START_YEAR=${OPTARG};;
     e) END_YEAR=${OPTARG};;
     l) LANG_MODE=${OPTARG};;
-    *) echo "usage: $0 -s <start> [-e <end>] [-l python|R]" >&2; exit 2;;
+    *) echo "usage: $0 -s <start> [-e <end>] [-l python|R|derived]" >&2; exit 2;;
   esac
 done
 START_YEAR=${START_YEAR:-}
 END_YEAR=${END_YEAR:-$START_YEAR}
 LANG_MODE=${LANG_MODE:-python}
 if [ -z "$START_YEAR" ]; then
-  echo "usage: $0 -s <start_year> [-e <end_year>] [-l python|R]" >&2
+  echo "usage: $0 -s <start_year> [-e <end_year>] [-l python|R|derived]" >&2
   exit 1
 fi
 case "$LANG_MODE" in
   python|R) ;;
-  *) echo "::error ::unknown -l '$LANG_MODE' (expected python or R)" >&2; exit 2;;
+  # Only the derived datasets, from the committed tree: a backfill of past seasons. It
+  # publishes, whatever SDV_PUBLISH_DERIVED says -- somebody asked for it by name.
+  derived) SDV_PUBLISH_DERIVED=1;;
+  *) echo "::error ::unknown -l '$LANG_MODE' (expected python, R or derived)" >&2; exit 2;;
 esac
 
 # CI has no local hoopR-mbb-raw checkout -- read raw over HTTP (the reason the
@@ -109,6 +115,24 @@ PY_CROSSWALKS=(
     schedule_crosswalk
     player_crosswalk
 )
+# Derived datasets (ACC-2026-0365) and what each reads out of THIS run's tree. metric_curves
+# reads the ncaa_mbb_shots release instead. Off in the daily run until the repo variable
+# SDV_PUBLISH_DERIVED is "1".
+PY_DERIVED=(
+    rolling_windows
+    metric_curves
+    percentiles
+)
+declare -A DERIVED_DEPENDS_ON=(
+    [rolling_windows]="shots schedules"
+    [percentiles]="team_box schedules"
+)
+# First season of each (mbb_data_build.config.FIRST_SEASON): an older one is not a failure.
+declare -A DERIVED_FIRST_SEASON=(
+    [rolling_windows]=2006
+    [metric_curves]=2019
+    [percentiles]=2005
+)
 
 mkdir -p logs
 ANY_FAILED=0
@@ -166,6 +190,10 @@ sdv_commit_push() {
   git reset -q --keep HEAD~1 || git reset -q HEAD~1
   return 1
 }
+
+# Seasons whose shots or schedules were not rebuilt in this run (run_py_derived). A file, because
+# each season's block runs in a subshell.
+STALE_HISTORY=$(mktemp "/tmp/hoopR_mbb_stale_history.XXXXXX")
 
 for i in $(seq "${START_YEAR}" "${END_YEAR}")
 do
@@ -284,7 +312,46 @@ do
             echo "::endgroup::"
         }
 
-        if [ "$LANG_MODE" = "R" ]; then
+        # Derived datasets read the finished tree, so nothing depends on them. In the daily run a
+        # failure warns and never fails the run (the core datasets are the deliverable); a backfill
+        # asked for exactly these, so there it does.
+        run_py_derived() {
+            local ds="$1"
+            local dep
+            if [ "$i" -lt "${DERIVED_FIRST_SEASON[$ds]}" ]; then
+                echo "::notice ::mbb_data_build $ds starts in ${DERIVED_FIRST_SEASON[$ds]}; season $i skipped"
+                return
+            fi
+            # rolling_windows also reads every earlier season, so one that was not rebuilt stops the later ones.
+            if [ "$ds" = "rolling_windows" ] && [ -s "$STALE_HISTORY" ]; then
+                echo "::notice ::mbb_data_build $ds for season $i skipped: an earlier season's shots or schedules were not rebuilt this run"
+                return
+            fi
+            for dep in ${DERIVED_DEPENDS_ON[$ds]:-}; do
+                if [ -n "${DS_FAILED[$dep]:-}${DS_EMPTY[$dep]:-}" ]; then
+                    if [ "$ds" = "rolling_windows" ]; then echo "$i" >> "$STALE_HISTORY"; fi
+                    echo "::notice ::mbb_data_build $ds for season $i skipped: $dep was not rebuilt this run and $ds reads its tree output"
+                    return
+                fi
+            done
+            echo "::group::mbb_data_build $ds $i"
+            # --allow-gaps in a backfill only, which publishes season by season. The daily run checks
+            # that the release has every season, so a hole a backfill left behind is reported.
+            local gaps=""
+            if [ "$LANG_MODE" = "derived" ]; then gaps="--allow-gaps"; fi
+            # shellcheck disable=SC2086
+            ( cd python && uv run python -m mbb_data_build \
+                --dataset "$ds" -s "$i" -e "$i" --base ../mbb --raw-root "$RAW_ROOT" $gaps --publish ) || {
+                rc=$?
+                echo "::warning ::mbb_data_build $ds for season $i exited with code $rc (derived dataset; non-fatal in the daily run)"
+                if [ "$LANG_MODE" = "derived" ]; then SEASON_RC=$rc; fi
+            }
+            echo "::endgroup::"
+        }
+
+        if [ "$LANG_MODE" = "derived" ]; then
+            echo "derived datasets only: every other dataset keeps its committed tree file"
+        elif [ "$LANG_MODE" = "R" ]; then
             for SCRIPT in "${R_DATASETS[@]}"; do run_r "$SCRIPT"; done
             for SCRIPT in "${R_CROSSWALKS[@]}"; do run_r_crosswalk "$SCRIPT"; done
         else
@@ -292,6 +359,7 @@ do
             for DS in "${PY_CROSSWALKS[@]}"; do run_py_crosswalk "$DS"; done
         fi
 
+        if [ "$LANG_MODE" != "derived" ]; then
         # Win-probability enrichment -- the ONLY publisher of play_by_play_$i:
         # reads the tree pbp/schedules/team_box built above, appends
         # pregame_home_prob + home_win_prob, rewrites parquet/csv/rds and uploads.
@@ -319,6 +387,12 @@ do
             }
         fi
         echo "::endgroup::"
+        fi  # LANG_MODE != derived
+
+        # Last, so an optional dataset never holds the core ones back.
+        if [ "${SDV_PUBLISH_DERIVED:-}" = "1" ] && [ "$LANG_MODE" != "R" ]; then
+            for DS in "${PY_DERIVED[@]}"; do run_py_derived "$DS"; done
+        fi
 
         echo "RSCRIPT_RC=$SEASON_RC" > "/tmp/_rscript_rc_${i}"
         # Grep-able terminal line for the season logfile (scrape-log convention).
@@ -330,6 +404,11 @@ do
         # point to split the season file before GitHub's 100 MiB limit refuses the push.
         find mbb/pbp -name '*.parquet' -size +97M -exec printf '::warning ::%s is over 97 MiB (GitHub refuses 100 MiB): split the season file\n' {} \; 2>/dev/null || true
         sdv_commit_push "MBB Data Updated (Start: $i End: $i)" mbb . || echo 1 > "/tmp/_push_rc_${i}"
+        # A rejected push drops this season's rebuilt shots and schedules from the tree, and later
+        # rolling windows read them. A backfill rebuilds neither.
+        if [ -s "/tmp/_push_rc_$i" ] && [ "$LANG_MODE" != "derived" ]; then
+            echo "$i" >> "$STALE_HISTORY"
+        fi
     } 2>&1 | tee "$TMPLOG"
     # A pipeline stage is a subshell: a return code set inside the tee'd block is lost, so
     # the block records a failed tree push in this file and the parent reads it back.

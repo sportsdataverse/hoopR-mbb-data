@@ -52,10 +52,22 @@ both modes (they read live external sources — a crosswalk failure warns but
 does not fail the run). All seasons are integer years (end year of the NCAA season — e.g.
 `2025` means 2024-25).
 
+Three **derived** datasets (17-19) come last, from sportsdataverse-py's
+`analytics` functions: `rolling_windows` (each shooter's last 50 / 200 attempts,
+from the tree's shots of every season since 2006 + schedules), `metric_curves`
+(FG% by shot distance, from the `ncaa_mbb_shots` release, 2019 on) and
+`percentiles` (99-rung ladders of team-game rates, from team_box + schedules,
+2005 on). The daily Python run builds and publishes them only when the repo variable
+`SDV_PUBLISH_DERIVED` is `1` (`-l R` never does); a failure there warns and never fails the run. A
+backfill is `-l derived`, or the workflow's `derived_only` input.
+Their ids are text. `id_source` names the player ids: "espn" on rolling_windows,
+"ncaa" (a new player id every season) on metric_curves, where team ids are still ESPN's.
+
 ```sh
 # Full daily flow for one or more seasons (CI entry point)
 bash scripts/daily_mbb_data_processor.sh -s 2025 -e 2025          # python (default)
 bash scripts/daily_mbb_data_processor.sh -s 2025 -e 2025 -l R     # R rollback
+bash scripts/daily_mbb_data_processor.sh -s 2006 -e 2026 -l derived  # build + PUBLISH only the three derived datasets
 
 # Or call each creation script directly when iterating
 Rscript R/espn_mbb_01_pbp_creation.R          -s 2025 -e 2025
@@ -126,6 +138,7 @@ mbb/
   player_box/{rds,parquet}/           # player_box_{year}.{rds,parquet}
   schedules/{rds,parquet}/            # mbb_schedule_{year}.{rds,parquet}
   {rosters,player_season_stats,team_season_stats,standings,game_rosters,officials,crosswalk}/
+  {rolling_windows,metric_curves,percentiles}/   # derived datasets, once SDV_PUBLISH_DERIVED is on
 logs/                                 # Per-season run logs (committed)
 .github/workflows/
   daily_mbb.yml                       # Daily cron + repository_dispatch + workflow_dispatch
@@ -154,6 +167,9 @@ scripts 11/12/13 publish their own crosswalk tags):
 | `espn_mbb_07_standings_creation.R` | `espn_mens_college_basketball_standings` | `standings_{year}.*` |
 | `espn_mbb_09_game_rosters_creation.R` | `espn_mens_college_basketball_game_rosters` | `game_rosters_{year}.*` |
 | `espn_mbb_10_officials_creation.R` | `espn_mens_college_basketball_officials` | `officials_{year}.*` |
+| `python/espn_mbb_17_rolling_windows_creation.py` | `espn_mens_college_basketball_rolling_windows` | `rolling_windows_{year}.*` |
+| `python/espn_mbb_18_metric_curves_creation.py` | `ncaa_mbb_metric_curves` | `metric_curves_{year}.*` |
+| `python/espn_mbb_19_percentiles_creation.py` | `espn_mens_college_basketball_percentiles` | `percentiles_{year}.*` |
 
 Loaders: `hoopR::load_mbb_{rosters,player_stats,team_stats,standings,game_rosters,officials}()`.
 Ported 1:1 from the `hoopR-nba-data` espn_nba_04…10 scripts
@@ -355,6 +371,9 @@ via `grep -o -E '[0-9]+' | head/tail -1`.
 | [`python/espn_mbb_14_schedules_creation.py`](python/espn_mbb_14_schedules_creation.py) | [`schedules`](docs/datasets/schedules.md) | [`espn_mens_college_basketball_schedules`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_schedules) | 2026-11-13 |
 | [`python/espn_mbb_15_shots_creation.py`](python/espn_mbb_15_shots_creation.py) | [`shots`](docs/datasets/shots.md) | [`espn_mens_college_basketball_shots`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_shots) | 2026-11-13 |
 | [`python/espn_mbb_16_player_core_creation.py`](python/espn_mbb_16_player_core_creation.py) | [`player_core`](docs/datasets/player_core.md) | [`espn_mens_college_basketball_player_core`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_player_core) | 2026-11-13 |
+| [`python/espn_mbb_17_rolling_windows_creation.py`](python/espn_mbb_17_rolling_windows_creation.py) | [`rolling_windows`](docs/datasets/rolling_windows.md) | [`espn_mens_college_basketball_rolling_windows`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_rolling_windows) | — |
+| [`python/espn_mbb_18_metric_curves_creation.py`](python/espn_mbb_18_metric_curves_creation.py) | [`metric_curves`](docs/datasets/metric_curves.md) | [`ncaa_mbb_metric_curves`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/ncaa_mbb_metric_curves) | — |
+| [`python/espn_mbb_19_percentiles_creation.py`](python/espn_mbb_19_percentiles_creation.py) | [`percentiles`](docs/datasets/percentiles.md) | [`espn_mens_college_basketball_percentiles`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_percentiles) | — |
 <!-- END GENERATED: datasets -->
 
 ## Alt-source crosswalk fill (droplet cron)

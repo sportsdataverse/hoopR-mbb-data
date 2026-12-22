@@ -30,7 +30,13 @@ uv run pytest -q                                                        # full-f
 
 - `--dataset` — one of the registry keys (`pbp`, `team_box`, `player_box`,
   `schedules`, `shots`, `rosters`, `player_season_stats`, `team_season_stats`,
-  `standings`, `game_rosters`, `officials`; **no draft** — MBB has none).
+  `standings`, `game_rosters`, `officials`, `rolling_windows`, `metric_curves`,
+  `percentiles`; **no draft** — MBB has none).
+- Build `shots`, `schedules` and `team_box` before the derived datasets:
+  `rolling_windows` reads the shots and schedules of every season from 2006 through
+  the one being built (a missing file stops it), `percentiles` one season's
+  team_box and schedules (2005 on). `metric_curves` reads the `ncaa_mbb_shots`
+  release, 2019 on.
 - `-s`/`-e` — inclusive season range (end year: `2025` = the 2024-25 season).
 - `--raw-root` — sibling `hoopR-mbb-raw` checkout, or an HTTP base URL
   (`HOOPR_MBB_RAW_ROOT` env is the default; a base URL reads over HTTP).

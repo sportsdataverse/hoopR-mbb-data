@@ -40,6 +40,7 @@ Pipeline: `ESPN -> hoopR-mbb-raw -> hoopR-mbb-data [HERE] -> sportsdataverse-dat
 # Full daily flow (per-year loop, commit + push after each season)
 bash scripts/daily_mbb_data_processor.sh -s 2025 -e 2025 -l python
 bash scripts/daily_mbb_data_processor.sh -s 2025 -e 2025 -l R   # rollback
+bash scripts/daily_mbb_data_processor.sh -s 2006 -e 2026 -l derived   # build + publish only the derived datasets
 
 # Or call each creation script directly when iterating
 Rscript R/espn_mbb_01_pbp_creation.R        -s 2025 -e 2025
@@ -69,6 +70,9 @@ repo each run):
 | `espn_mbb_02_team_box_creation.R` | `espn_mens_college_basketball_team_boxscores` |
 | `espn_mbb_03_player_box_creation.R` | `espn_mens_college_basketball_player_boxscores` |
 | `espn_mbb_03_player_box_creation.R` (also) | `espn_mens_college_basketball_schedules` |
+| `python/espn_mbb_17_rolling_windows_creation.py` | `espn_mens_college_basketball_rolling_windows` |
+| `python/espn_mbb_18_metric_curves_creation.py` | `ncaa_mbb_metric_curves` |
+| `python/espn_mbb_19_percentiles_creation.py` | `espn_mens_college_basketball_percentiles` |
 
 The tag strings are read directly by `hoopR::load_mbb_*()` — renaming a
 tag here breaks downstream URL construction.

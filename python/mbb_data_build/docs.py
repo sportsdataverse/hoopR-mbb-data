@@ -5,14 +5,15 @@ in it, and when it last ran.** Ported from the shipped
 ``hoopR-nba-stats-data/python/nba_data_build/docs.py`` pattern, scoped down
 to what this repo actually has:
 
-* This package has no ``models.py`` (pydantic schema declarations) and no
-  ``column_descriptions.yaml`` yet -- both are their own deferred phase
-  (spec D39 / column-description authoring), not something to fabricate here.
+* This package has no ``models.py`` (pydantic schema declarations), and
+  ``column_descriptions.yaml`` covers only the three derived datasets so far --
+  the rest is its own deferred phase (spec D39 / column-description
+  authoring), not something to fabricate here.
   Column tables are therefore derived from a REAL committed parquet found
-  under ``mbb/**/parquet/`` rather than a hand-declared schema, and every
-  description cell is empty (an honest TODO, not an invented sentence --
-  same philosophy as the reference, just with the whole store still unwritten).
-* ``config.REGISTRY`` (15 datasets, ``mbb_data_build.config``) drives PAGES
+  under ``mbb/**/parquet/`` rather than a hand-declared schema, and a
+  description cell without a text is empty (an honest TODO, not an invented
+  sentence -- same philosophy as the reference).
+* ``config.REGISTRY`` (``mbb_data_build.config``) drives PAGES
   directly -- there is no separate ``reshape.datasets`` module here.
 * No stage-99 schedule master: ``config.py`` documents that MBB has no
   master-schedule / games-in-repo artifact (unlike NBA), so there is no
@@ -45,8 +46,9 @@ from functools import lru_cache
 from pathlib import Path
 
 import polars as pl
+import yaml
 
-from mbb_data_build.config import REGISTRY, DatasetSpec
+from mbb_data_build.config import FIRST_SEASON, REGISTRY, DatasetSpec
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCS_DIR = REPO_ROOT / "docs" / "datasets"
@@ -77,6 +79,9 @@ BUILDER: dict[str, str] = {
     "schedules": "python/espn_mbb_14_schedules_creation.py",
     "shots": "python/espn_mbb_15_shots_creation.py",
     "player_core": "python/espn_mbb_16_player_core_creation.py",
+    "rolling_windows": "python/espn_mbb_17_rolling_windows_creation.py",
+    "metric_curves": "python/espn_mbb_18_metric_curves_creation.py",
+    "percentiles": "python/espn_mbb_19_percentiles_creation.py",
 }
 
 #: Every documented page: exactly the registry's datasets.
@@ -87,6 +92,12 @@ AUTOMATION = (
     "`scripts/daily_mbb_data_processor.sh` (the single entrypoint). "
     "`-l python` is the default and builds via `mbb_data_build`; `-l R` is "
     "the retained rollback path over the R creation scripts."
+)
+AUTOMATION_DERIVED = (
+    "`.github/workflows/daily_mbb.yml` -- the daily `-l python` run builds and publishes this "
+    "dataset only while the repository variable `SDV_PUBLISH_DERIVED` is `1`. "
+    "`scripts/daily_mbb_data_processor.sh -l derived` (the workflow's `derived_only` input) "
+    "builds and publishes past seasons. There is no R version."
 )
 
 assert set(BUILDER) == set(REGISTRY), "BUILDER must cover exactly the registry's datasets"
@@ -105,6 +116,22 @@ NOTES: dict[str, str] = {
         "the `status_*` columns are null, because ESPN only knows today's values. Birth dates"
         " are missing for most players since 2019 (97% in 2025), heights and team logos for "
         "many at smaller schools, and nearly all of 2003 has no bio or team colors."
+    ),
+    "rolling_windows": (
+        "Shooting form: each player's field-goal percentage (all attempts, and threes) over the "
+        "last 50 and 200 attempts, next to the 50 or 200 before them, the form at the start of the "
+        "season and the player's career. Seasons from 2006; attempts from earlier seasons count "
+        "toward the windows and the career. Division I shooters only."
+    ),
+    "metric_curves": (
+        "Field-goal percentage by shot distance, in feet, for the league, each Division I team and "
+        "each player. Built from the stats.ncaa.org shot charts (`ncaa_mbb_shots`), seasons from "
+        "2019."
+    ),
+    "percentiles": (
+        "The 1st to 99th percentile of Division I team-game rates in a season, one row per "
+        "percentile. Each column is ranked on its own, so a row is not one team's game. For "
+        "turnover rate, low is good. Seasons from 2005."
     ),
 }
 
@@ -150,8 +177,24 @@ LOADERS: dict[str, tuple[str, str]] = {
     "schedules": ("hoopR::load_mbb_schedule()", "sportsdataverse.mbb.load_mbb_schedule()"),
     "shots": ("hoopR::load_mbb_shots()", "sportsdataverse.mbb.load_mbb_shots()"),
     "player_core": ("hoopR::load_mbb_player_core()", "sportsdataverse.mbb.load_mbb_player_core()"),
+    "rolling_windows": (
+        "hoopR::load_mbb_rolling_windows()",
+        "sportsdataverse.mbb.load_mbb_rolling_windows()",
+    ),
+    "metric_curves": (
+        "hoopR::load_ncaa_mbb_metric_curves()",
+        "sportsdataverse.mbb.load_ncaa_mbb_metric_curves()",
+    ),
+    "percentiles": (
+        "hoopR::load_mbb_percentiles()",
+        "sportsdataverse.mbb.load_mbb_percentiles()",
+    ),
 }
 assert set(LOADERS) == set(REGISTRY), "LOADERS must cover exactly the registry's datasets"
+
+#: Datasets whose loaders are not in a hoopR / sportsdataverse-py version yet: they follow the
+#: first published files. Drop a name here when its loaders ship.
+LOADERS_PENDING = frozenset({"rolling_windows", "metric_curves", "percentiles"})
 
 _TEAM = "ESPN team id; the same id in every ESPN dataset here (joins `team_id`)."
 #: id column -> what it joins to. A page lists the ones its schema carries, so
@@ -182,6 +225,22 @@ JOIN_KEYS: dict[str, str] = {
     "away_espn_team_id": _TEAM,
     "espn_game_id": "ESPN game id; joins `game_id`.",
     "espn_athlete_id": "ESPN athlete id; joins `athlete_id`.",
+}
+#: (dataset, column) overrides, for the derived datasets whose ids are TEXT.
+_DATASET_JOIN_KEYS: dict[tuple[str, str], str] = {
+    ("rolling_windows", "entity_id"): (
+        "ESPN athlete id as text; cast it to an integer to join `athlete_id`."
+    ),
+    ("rolling_windows", "team_id"): (
+        "ESPN team id as text; cast it to an integer to join `team_id`."
+    ),
+    ("metric_curves", "entity_id"): (
+        "ESPN team id as text on a team row. On a player row, the stats.ncaa.org player id: it is "
+        "new every season, and `player_crosswalk.ncaa_player_id` maps it to ESPN."
+    ),
+    ("metric_curves", "team_id"): (
+        "ESPN team id as text; cast it to an integer to join `team_id`."
+    ),
 }
 #: Provider-prefixed crosswalk ids, matched by prefix.
 _JOIN_PREFIXES = (
@@ -219,11 +278,28 @@ def _schema(dataset: str) -> pl.Schema | None:
     spec = REGISTRY[dataset]
     path = _latest_parquet(spec)
     if path is None:
-        return None
+        return _contract_schema(dataset)
     try:
         return pl.scan_parquet(path).collect_schema()
     except Exception:
         return None
+
+
+def _contract_schema(dataset: str) -> pl.Schema | None:
+    """The columns sdv-py promises for a derived dataset, for use before a season is committed."""
+    if dataset == "rolling_windows":
+        from sportsdataverse.analytics.rolling_windows import OUTPUT_SCHEMA
+
+        return pl.Schema({**OUTPUT_SCHEMA, "id_source": pl.Utf8})
+    if dataset == "metric_curves":
+        from sportsdataverse.analytics.metric_curves import OUTPUT_SCHEMA
+
+        return pl.Schema(OUTPUT_SCHEMA)
+    if dataset == "percentiles":
+        from sportsdataverse.analytics.basketball_percentiles import PERCENTILES_SCHEMA
+
+        return pl.Schema(PERCENTILES_SCHEMA)
+    return None
 
 
 def release_status(tag: str, *, live: bool) -> dict[str, str]:
@@ -255,26 +331,34 @@ def release_status(tag: str, *, live: bool) -> dict[str, str]:
 def column_table(dataset: str) -> str:
     """The ``col_name | type | description`` table for one dataset.
 
-    Descriptions are always blank -- ``column_descriptions.yaml`` doesn't
-    exist yet for this package (spec D39/D40 authoring is separate follow-up
-    work); an empty cell here is the honest state, not a placeholder bug.
+    ``column_descriptions.yaml`` holds texts for the derived datasets only
+    (spec D39/D40 authoring of the rest is separate follow-up work); an empty
+    cell here is the honest state, not a placeholder bug.
     """
     schema = _schema(dataset)
     if schema is None:
         return "_No committed parquet found locally to derive a schema from._\n"
+    path = Path(__file__).with_name("column_descriptions.yaml")
+    texts = yaml.safe_load(path.read_text(encoding="utf-8"))
     lines = ["| col_name | type | description |", "|---|---|---|"]
     for name, dtype in schema.items():
-        lines.append(f"| `{name}` | {dtype} | |")
+        text = texts.get(f"{dataset}.{name}", "")
+        lines.append(f"| `{name}` | {dtype} | {text} |" if text else f"| `{name}` | {dtype} | |")
     return "\n".join(lines) + "\n"
 
 
 def load_table(dataset: str) -> str:
     """The R + Python loader that reads this dataset's release."""
     r_loader, py_loader = LOADERS[dataset]
-    return f"| | |\n|---|---|\n| **R** | `{r_loader}` |\n| **Python** | `{py_loader}` |\n"
+    table = f"| | |\n|---|---|\n| **R** | `{r_loader}` |\n| **Python** | `{py_loader}` |\n"
+    if dataset in LOADERS_PENDING:
+        table += "\nThese loaders are not released yet; they follow the first published files.\n"
+    return table
 
 
-def _join_target(column: str) -> str | None:
+def _join_target(dataset: str, column: str) -> str | None:
+    if (dataset, column) in _DATASET_JOIN_KEYS:
+        return _DATASET_JOIN_KEYS[dataset, column]
     if column in JOIN_KEYS:
         return JOIN_KEYS[column]
     if column.endswith("_id"):
@@ -287,7 +371,9 @@ def join_table(dataset: str) -> str:
     schema = _schema(dataset)
     if schema is None:
         return "_No committed parquet found locally to derive a schema from._\n"
-    rows = [f"| `{name}` | {target} |" for name in schema if (target := _join_target(name))]
+    rows = [
+        f"| `{name}` | {target} |" for name in schema if (target := _join_target(dataset, name))
+    ]
     if not rows:
         return "_No id columns._\n"
     return "\n".join(["| column | joins to |", "|---|---|", *rows]) + "\n"
@@ -341,7 +427,7 @@ def dataset_page(dataset: str, *, live: bool) -> str:
 {join_table(dataset)}
 ## Automation
 
-{AUTOMATION}
+{AUTOMATION_DERIVED if dataset in FIRST_SEASON else AUTOMATION}
 
 ## Columns
 

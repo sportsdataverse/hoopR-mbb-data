@@ -62,6 +62,9 @@ flowchart TB;
         B12[python/espn_mbb_13_player_crosswalk_creation.py]-->B13[python/espn_mbb_14_schedules_creation.py];
         B13[python/espn_mbb_14_schedules_creation.py]-->B14[python/espn_mbb_15_shots_creation.py];
         B14[python/espn_mbb_15_shots_creation.py]-->B15[python/espn_mbb_16_player_core_creation.py];
+        B15[python/espn_mbb_16_player_core_creation.py]-->B16[python/espn_mbb_17_rolling_windows_creation.py];
+        B16[python/espn_mbb_17_rolling_windows_creation.py]-->B17[python/espn_mbb_18_metric_curves_creation.py];
+        B17[python/espn_mbb_18_metric_curves_creation.py]-->B18[python/espn_mbb_19_percentiles_creation.py];
     end;
 
     subgraph C[sportsdataverse-data Releases];
@@ -178,7 +181,7 @@ hoopR-mbb-data/
 │   ├── espn_mbb_13_player_crosswalk_creation.py
 │   ├── espn_mbb_14_schedules_creation.py
 │   ├── espn_mbb_15_shots_creation.py
-│   └── … 4 more
+│   └── … 7 more
 ├── scripts/   # bash drivers (the daily/weekly entry points)
 │   ├── daily_mbb_R_processor.sh
 │   ├── daily_mbb_data_processor.sh
@@ -216,6 +219,9 @@ hoopR-mbb-data/
 | [`python/espn_mbb_14_schedules_creation.py`](python/espn_mbb_14_schedules_creation.py) | [`schedules`](docs/datasets/schedules.md) | [`espn_mens_college_basketball_schedules`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_schedules) | 2026-11-13 |
 | [`python/espn_mbb_15_shots_creation.py`](python/espn_mbb_15_shots_creation.py) | [`shots`](docs/datasets/shots.md) | [`espn_mens_college_basketball_shots`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_shots) | 2026-11-13 |
 | [`python/espn_mbb_16_player_core_creation.py`](python/espn_mbb_16_player_core_creation.py) | [`player_core`](docs/datasets/player_core.md) | [`espn_mens_college_basketball_player_core`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_player_core) | 2026-11-13 |
+| [`python/espn_mbb_17_rolling_windows_creation.py`](python/espn_mbb_17_rolling_windows_creation.py) | [`rolling_windows`](docs/datasets/rolling_windows.md) | [`espn_mens_college_basketball_rolling_windows`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_rolling_windows) | — |
+| [`python/espn_mbb_18_metric_curves_creation.py`](python/espn_mbb_18_metric_curves_creation.py) | [`metric_curves`](docs/datasets/metric_curves.md) | [`ncaa_mbb_metric_curves`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/ncaa_mbb_metric_curves) | — |
+| [`python/espn_mbb_19_percentiles_creation.py`](python/espn_mbb_19_percentiles_creation.py) | [`percentiles`](docs/datasets/percentiles.md) | [`espn_mens_college_basketball_percentiles`](https://github.com/sportsdataverse/sportsdataverse-data/releases/tag/espn_mens_college_basketball_percentiles) | — |
 <!-- END GENERATED: datasets -->
 
 ## Reports & explainers
@@ -226,7 +232,7 @@ hoopR-mbb-data/
 |---|---|---|
 | [Model registry](models/REGISTRY.md) | model | artifact | gates | retrain, one row per published model | 2026-09-01 |
 | [Model reports & cards](docs/models/) | 4 files, one per item | 2026-09-01 |
-| [Dataset docs (column-level, generated)](docs/datasets/) | 15 files, one per item | 2026-08-12 |
+| [Dataset docs (column-level, generated)](docs/datasets/) | 18 files, one per item | 2026-08-12 |
 
 <!-- END GENERATED: reports -->
 
@@ -285,6 +291,9 @@ Every numbered pipeline stage in `python/` (auto-listed; run subsets with the `s
 - `python/espn_mbb_14_schedules_creation.py`
 - `python/espn_mbb_15_shots_creation.py`
 - `python/espn_mbb_16_player_core_creation.py`
+- `python/espn_mbb_17_rolling_windows_creation.py`
+- `python/espn_mbb_18_metric_curves_creation.py`
+- `python/espn_mbb_19_percentiles_creation.py`
 - `python/mbb_model_01_ratings.py`
 - `python/mbb_model_02_player_value.py`
 - `python/mbb_model_03_wp_enrich.py`
