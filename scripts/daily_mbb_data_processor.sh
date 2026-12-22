@@ -116,8 +116,8 @@ PY_CROSSWALKS=(
     player_crosswalk
 )
 # Derived datasets (ACC-2026-0365) and what each reads out of THIS run's tree. metric_curves
-# reads the ncaa_mbb_shots release instead. Off in the daily run until the repo variable
-# SDV_PUBLISH_DERIVED is "1".
+# reads the ncaa_mbb_shots release instead. The daily workflow sets
+# SDV_PUBLISH_DERIVED to "1" unless the repo variable of that name is "0".
 PY_DERIVED=(
     rolling_windows
     metric_curves

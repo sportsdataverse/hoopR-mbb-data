@@ -57,8 +57,9 @@ Three **derived** datasets (17-19) come last, from sportsdataverse-py's
 from the tree's shots of every season since 2006 + schedules), `metric_curves`
 (FG% by shot distance, from the `ncaa_mbb_shots` release, 2019 on) and
 `percentiles` (99-rung ladders of team-game rates, from team_box + schedules,
-2005 on). The daily Python run builds and publishes them only when the repo variable
-`SDV_PUBLISH_DERIVED` is `1` (`-l R` never does); a failure there warns and never fails the run. A
+2005 on). The daily workflow builds and publishes them, unless the repo variable
+`SDV_PUBLISH_DERIVED` is `0`; one whose inputs were not rebuilt that run is skipped.
+A local run needs `SDV_PUBLISH_DERIVED=1`, and `-l R` never builds them; a failure there warns and never fails the run. A
 backfill is `-l derived`, or the workflow's `derived_only` input.
 Their ids are text. `id_source` names the player ids: "espn" on rolling_windows,
 "ncaa" (a new player id every season) on metric_curves, where team ids are still ESPN's.
@@ -138,7 +139,7 @@ mbb/
   player_box/{rds,parquet}/           # player_box_{year}.{rds,parquet}
   schedules/{rds,parquet}/            # mbb_schedule_{year}.{rds,parquet}
   {rosters,player_season_stats,team_season_stats,standings,game_rosters,officials,crosswalk}/
-  {rolling_windows,metric_curves,percentiles}/   # derived datasets, once SDV_PUBLISH_DERIVED is on
+  {rolling_windows,metric_curves,percentiles}/   # derived datasets
 logs/                                 # Per-season run logs (committed)
 .github/workflows/
   daily_mbb.yml                       # Daily cron + repository_dispatch + workflow_dispatch
