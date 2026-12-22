@@ -210,6 +210,28 @@ def test_an_unbuilt_earlier_season_stops_the_later_rolling_windows(tmp_path):
     assert "earlier season's shots or schedules" in out
 
 
+@pytest.mark.parametrize(
+    "mode,rc,marked", [("python", 1, True), ("python", 0, False), ("derived", 1, False)]
+)
+def test_a_rejected_push_stops_the_later_rolling_windows(tmp_path, mode, rc, marked):
+    """The rejected commit is dropped with its rebuilt shots, so 2027 would read the old 2026."""
+    stale = tmp_path / "stale"
+    sh = SH.read_text(encoding="utf-8")
+    (push,) = [
+        ln for ln in sh.splitlines() if ln.strip().startswith('sdv_commit_push "MBB Data Updated')
+    ]
+    mark = _cut(sh, 'if [ -s "/tmp/_push_rc_$i" ] && [ "$LANG_MODE" != "derived" ]; then')
+    script = "\n".join([
+        f"set -u; i=2026; LANG_MODE={mode}; STALE_HISTORY={stale}",
+        f"sdv_commit_push() {{ return {rc}; }}",
+        f"{push}\n{mark}".replace("/tmp/_push_rc_", f"{tmp_path}/push_rc_"),
+    ])  # fmt: skip
+    subprocess.run([BASH, "-c", script], check=True, env={"PATH": ""})
+    assert (tmp_path / "push_rc_2026").exists() == (rc != 0)
+    built = _run_derived(tmp_path, i=2027, stale=str(stale))[0]
+    assert ("rolling_windows" not in built) == marked
+
+
 def test_only_a_backfill_skips_the_missing_season_check(tmp_path):
     assert all("--allow-gaps" not in c for c in _run_derived(tmp_path)[1])
     assert all("--allow-gaps" in c for c in _run_derived(tmp_path, mode="derived")[1])

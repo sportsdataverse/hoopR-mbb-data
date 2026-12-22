@@ -32,7 +32,7 @@ These loaders are not released yet; they follow the first published files.
 
 ## Automation
 
-`.github/workflows/daily_mbb.yml` -- daily cron, running `scripts/daily_mbb_data_processor.sh` (the single entrypoint). `-l python` is the default and builds via `mbb_data_build`; `-l R` is the retained rollback path over the R creation scripts.
+`.github/workflows/daily_mbb.yml` -- the daily `-l python` run builds and publishes this dataset only while the repository variable `SDV_PUBLISH_DERIVED` is `1`. `scripts/daily_mbb_data_processor.sh -l derived` (the workflow's `derived_only` input) builds and publishes past seasons. There is no R version.
 
 ## Columns
 

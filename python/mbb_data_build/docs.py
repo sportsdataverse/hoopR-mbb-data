@@ -48,7 +48,7 @@ from pathlib import Path
 import polars as pl
 import yaml
 
-from mbb_data_build.config import REGISTRY, DatasetSpec
+from mbb_data_build.config import FIRST_SEASON, REGISTRY, DatasetSpec
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DOCS_DIR = REPO_ROOT / "docs" / "datasets"
@@ -92,6 +92,12 @@ AUTOMATION = (
     "`scripts/daily_mbb_data_processor.sh` (the single entrypoint). "
     "`-l python` is the default and builds via `mbb_data_build`; `-l R` is "
     "the retained rollback path over the R creation scripts."
+)
+AUTOMATION_DERIVED = (
+    "`.github/workflows/daily_mbb.yml` -- the daily `-l python` run builds and publishes this "
+    "dataset only while the repository variable `SDV_PUBLISH_DERIVED` is `1`. "
+    "`scripts/daily_mbb_data_processor.sh -l derived` (the workflow's `derived_only` input) "
+    "builds and publishes past seasons. There is no R version."
 )
 
 assert set(BUILDER) == set(REGISTRY), "BUILDER must cover exactly the registry's datasets"
@@ -421,7 +427,7 @@ def dataset_page(dataset: str, *, live: bool) -> str:
 {join_table(dataset)}
 ## Automation
 
-{AUTOMATION}
+{AUTOMATION_DERIVED if dataset in FIRST_SEASON else AUTOMATION}
 
 ## Columns
 

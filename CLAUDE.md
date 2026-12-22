@@ -57,11 +57,11 @@ Three **derived** datasets (17-19) come last, from sportsdataverse-py's
 from the tree's shots of every season since 2006 + schedules), `metric_curves`
 (FG% by shot distance, from the `ncaa_mbb_shots` release, 2019 on) and
 `percentiles` (99-rung ladders of team-game rates, from team_box + schedules,
-2005 on). The daily run builds and publishes them only when the repo variable
-`SDV_PUBLISH_DERIVED` is `1`; a failure there warns and never fails the run. A
+2005 on). The daily Python run builds and publishes them only when the repo variable
+`SDV_PUBLISH_DERIVED` is `1` (`-l R` never does); a failure there warns and never fails the run. A
 backfill is `-l derived`, or the workflow's `derived_only` input.
-Their ids are text with an `id_source` column: "espn" on rolling_windows,
-"ncaa" (a new player id every season) on metric_curves.
+Their ids are text. `id_source` names the player ids: "espn" on rolling_windows,
+"ncaa" (a new player id every season) on metric_curves, where team ids are still ESPN's.
 
 ```sh
 # Full daily flow for one or more seasons (CI entry point)
