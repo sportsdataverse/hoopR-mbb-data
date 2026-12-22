@@ -154,3 +154,33 @@ def test_enrich_refuses_a_compile_that_drops_an_input_column(tmp_path, monkeypat
     dropper = lambda p, s, t: _compile(p, s, t).drop("away_score")  # noqa: E731
     assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=dropper) is False
     assert calls == []
+
+
+def test_the_mens_compile_repairs_a_quarters_clock_and_changes_nothing_else():
+    # NM-0527, on a real published 2012 game. Remove the repair from _default_compile and the first
+    # assertion reads 2987 / 2391 / 884.
+    fx = Path(__file__).parent / "fixtures" / "pbp_quarters_clock"
+    pbp, schedule, team_box = (
+        pl.read_parquet(fx / f"{n}.parquet") for n in ("pbp", "schedule", "team_box")
+    )
+    out = wp_enrich._default_compile("mens")(pbp, schedule, team_box)
+    top = out.group_by("period_number").agg(pl.col("start_game_seconds_remaining").max())
+    top = dict(top.iter_rows())
+    assert 2_300 < top[1] <= 2_400
+    assert 1_100 < top[2] <= 1_200
+    assert 200 < top[3] <= 300
+    assert out.schema == pbp.schema and out.height == pbp.height
+    changed = {c for c in pbp.columns if not out[c].equals(pbp[c])}
+    assert changed <= {
+        "start_half_seconds_remaining",
+        "start_game_seconds_remaining",
+        "end_quarter_seconds_remaining",
+        "end_half_seconds_remaining",
+        "end_game_seconds_remaining",
+        "half",
+        "game_half",
+        "lag_game_half",
+        "lead_game_half",
+        "home_win_prob",
+    }
+    assert "home_win_prob" in changed
