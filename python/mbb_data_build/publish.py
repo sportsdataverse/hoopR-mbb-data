@@ -286,6 +286,11 @@ def _dataset_files(spec: DatasetSpec, season: int, base: Path) -> list[Path]:
     return files
 
 
+def _built_files(spec: DatasetSpec, season: int, base: Path) -> list[Path]:
+    """What ``io.write_dataset`` wrote for the season, whatever part of it is published."""
+    return sorted(build_io.dataset_dir(spec, base).glob(f"*/{spec.stem}_{season}.*"))
+
+
 def _stamp(tag: str, run: Callable[[list[str]], None], repo: str) -> None:
     """Re-stamp a tag's timestamp / package_function sidecars after an upload.
 
@@ -406,6 +411,8 @@ def publish_dataset(
             base=Path(base),
             league="mbb",
             fetch=published,
+            files=_built_files(spec, season, Path(base)),
+            manifest=build_io.manifest_path(spec, Path(base)),
         )
     count = 0
     for f in files:
