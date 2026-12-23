@@ -144,6 +144,7 @@ logs/                                 # Per-season run logs (committed)
 .github/workflows/
   daily_mbb.yml                       # Daily cron + repository_dispatch + workflow_dispatch
   pbp_rescore.yml                     # By hand: rescore + republish finished pbp seasons from the tree
+  rebuild_dataset.yml                 # By hand: rebuild + republish team_box or player_box for past seasons
 ```
 
 `mbb/mbb_games_in_data_repo.csv` and `mbb_schedule_master.csv` (at the repo
@@ -261,6 +262,15 @@ no bio or team colors), from `python/` as the daily script does:
   their captures. The build fails (exit 1) when the three files are missing or `game_rosters` is older than `player_box`.
 - The R script (`espn_mbb_04`) can't build from the game rosters. With even one such capture it publishes no rosters,
   uploads the manifest unchanged and exits 0.
+
+## Rebuilding one box score dataset
+
+`.github/workflows/rebuild_dataset.yml` (`workflow_dispatch`: `dataset`, `seasons`, `dry_run`, default true) rebuilds
+`team_box` or `player_box` from raw for the seasons given and publishes and commits only that dataset, with the publish
+guard on. Use it for a past season instead of `daily_mbb.yml`, which rebuilds every dataset of the season.
+
+ESPN's summaries have team totals for 1 game in 2003 and 12 in 2004, so `team_box` holds 2 and 24 rows there. That is
+not a gap a rebuild can fill.
 
 ## Rescoring finished pbp seasons
 
