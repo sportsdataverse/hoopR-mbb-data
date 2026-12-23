@@ -27,6 +27,9 @@ op and its schedule.
   mean adj_tempo 65.1–70.0. Verified on real assets: 2006/2014/2021/2025/2026 pass; **the published
   `mbb_ratings_2011.parquet` (604/604 teams NaN) is refused.** Per-season record lands in the card
   (`gates_by_season`). **Repaired at the source 2026-09-02 — see the row below.**
+- **`mbb_ratings_2017` — Eastern Washington was missing (repaired 2026-12-23, NM-0564).** ESPN has no team box for any of
+  its 34 games. sdv-py #1842 adds the Division I games ESPN has no box for from the `ncaa_mbb_team_box` release, that season
+  only: 35 more games, Eastern Washington rated on 32 (adj_em −1.13), and every other team within 1.6 of its old rating.
 - **`mbb_ratings_2011` — root cause and repair (2026-09-02).** ESPN shipped one boxscore shell for game
   `310573129` (2011-02-26, teams 2443/3129): a real final score (76–78) with `field_goals_attempted`,
   `offensive_rebounds`, `turnovers` and `free_throws_attempted` all zero. The possession estimate
