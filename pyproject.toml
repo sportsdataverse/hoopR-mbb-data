@@ -37,8 +37,10 @@ docs = [
 # else this build imports changed between the two.
 # re-pinned to 43a48ae (#1784) for the adjustment ledger; it also rates finished games with no ESPN team box
 # (#1777), so current-season ratings can move. No play-by-play module of this build changed.
+# re-pinned to 19048bf (#1842), which rates the Division I games of 2017 that have no ESPN team box (Eastern
+# Washington). The order step only gained maintain_order=True in its fallback sort since 43a48ae.
 # Move the pin deliberately; a commit that changes the order needs a re-diff before it publishes.
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "43a48ae9b9cd11823fcb90f6d817adcac801096d" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "19048bf5cfb1f88eb8497efd90918d7689bfdb4d" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
