@@ -1,0 +1,104 @@
+name: Rebuild one MBB dataset
+
+# Rebuilds one dataset for the seasons given, from the raw store, and publishes only that dataset. Use it to
+# repair a past season: daily_mbb.yml rebuilds every dataset of a season, and a rebuild can change more than
+# the file that needed fixing. Dry run by default. The publish guard stays on and there is no input to skip it.
+#
+# One season at a time: publish, then commit that season's parquet. A failed season is reported and skipped.
+# Box scores only. pbp has pbp_rescore.yml, and the datasets with a manifest or a live source need more than
+# one file committed.
+
+# Same group as daily_mbb.yml: both commit to main. Start this well clear of the 07:00 UTC daily build.
+concurrency:
+  group: ${{ github.repository }}-commit
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset:
+        description: "Dataset to rebuild"
+        required: true
+        type: choice
+        options:
+          - team_box
+          - player_box
+      seasons:
+        description: "Seasons, space separated (e.g. 2003 2004)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and check only: publish nothing, commit nothing"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATASET: ${{ inputs.dataset }}
+      SEASONS: ${{ inputs.seasons }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: |
+            python
+            mbb/pbp
+            mbb/schedules
+            mbb/team_box
+            mbb/player_box
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          cache-dependency-glob: uv.lock
+
+      - name: Sync deps
+        run: uv sync --frozen
+
+      - name: Rebuild, publish and commit
+        env:
+          GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+        run: |
+          git config user.name "Github Action"
+          git config user.email "action@github.com"
+          failed=""
+          for season in $SEASONS; do
+            [[ "$season" =~ ^20[0-9]{2}$ ]] || { echo "::error ::not a season: $season"; exit 1; }
+          done
+          raw="https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main"
+          for season in $SEASONS; do
+            echo "::group::$DATASET $season"
+            # the raw payload cache is per season: a season is about 5,000 files
+            export HOOPR_MBB_CACHE="$RUNNER_TEMP/raw_$season"
+            # --allow-gaps: seasons publish one by one, and the release check is about the whole range
+            args=(--dataset "$DATASET" -s "$season" -e "$season" --base ../mbb --raw-root "$raw" --allow-gaps)
+            if [ "$DRY_RUN" = "true" ]; then args+=(--dry-run); else args+=(--publish); fi
+            if ! uv run --no-sync --directory python python -m mbb_data_build "${args[@]}"; then
+              echo "::error ::$DATASET $season failed: the build or the publish guard refused it, or its upload stopped part way"
+              failed="$failed $season"
+              git checkout -q -- "mbb/$DATASET"
+            elif [ "$DRY_RUN" != "true" ]; then
+              git add "mbb/$DATASET"
+              if ! git diff --cached --quiet; then
+                git commit -q -m "fix($DATASET): rebuild ${season}"
+                pushed=""
+                for attempt in 1 2 3; do
+                  git push -q origin HEAD:main && { pushed=1; break; }
+                  git fetch -q origin main && git rebase -q --merge origin/main || { git rebase --abort || true; break; }
+                done
+                [ -n "$pushed" ] || { echo "::error ::$DATASET $season is published but its commit did not reach main"; failed="$failed $season"; }
+              fi
+            fi
+            rm -rf "$HOOPR_MBB_CACHE"
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error ::failed seasons:$failed"; exit 1; }
