@@ -40,7 +40,7 @@ docs = [
 # re-pinned to 19048bf (#1842), which rates the Division I games of 2017 that have no ESPN team box (Eastern
 # Washington). The order step only gained maintain_order=True in its fallback sort since 43a48ae.
 # Move the pin deliberately; a commit that changes the order needs a re-diff before it publishes.
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "19048bf5cfb1f88eb8497efd90918d7689bfdb4d" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "beda69f59ba1a399b277b70cc9d8d40a30a5f8af" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
