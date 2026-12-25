@@ -1,5 +1,5 @@
 # Column texts for the generated pages under docs/datasets/ (docs.column_table), keyed `dataset.column`.
-# Only the three derived datasets and pbp's score columns have texts so far; a column with no entry gets an empty cell.
+# Only the three derived datasets, pbp's score columns and player_season_stats.stat_source have texts so far; a column with no entry gets an empty cell.
 
 rolling_windows.season: "Season the windows run through, as the year it ends in (2026 = 2025-26)."
 rolling_windows.entity_type: "Always \"player\"."
@@ -67,3 +67,5 @@ percentiles.team_games: "Team-games between Division I teams the ladder ranks. E
 pbp.home_score: "Home team's score after this play (score_source says where it comes from)."
 pbp.away_score: "Away team's score after this play (score_source says where it comes from)."
 pbp.score_source: "Where this game's home_score and away_score come from: 'rebuilt' (added up by sportsdataverse from the scoring plays, and equal to the official final) or 'espn' (ESPN's own running score, kept as it is, falling values included). Seasons built with a newer sportsdataverse-py also carry 'patched' (scoring plays are missing from the feed: the same sum plus the missing points, placed where ESPN's scores show them, so it never falls). One value per game."
+
+player_season_stats.stat_source: "Where this value comes from: 'espn' (ESPN's own season line) or 'player_box' (counted from the season's box scores: double-doubles and triple-doubles where ESPN's count is too low, and stats or players ESPN leaves out)."

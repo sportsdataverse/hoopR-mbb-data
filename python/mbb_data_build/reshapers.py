@@ -596,7 +596,9 @@ def player_season_stats_builder(season: int, *, raw_root: Path, base: Path) -> p
     )
 
     from mbb_data_build import ingest
+    from mbb_data_build.season_lines import complete_from_box
 
+    pb: pl.DataFrame | None = None
     pb_path = base / "player_box" / "parquet" / f"player_box_{season}.parquet"
     if pb_path.exists():
         # The lookup keeps each athlete's LAST row; player_box is written newest
@@ -643,7 +645,8 @@ def player_season_stats_builder(season: int, *, raw_root: Path, base: Path) -> p
     # Thread-pooled athlete reads (thousands per season over HTTP in CI);
     # input-order results keep _season_concat deterministic.
     frames = [f for f in ingest.parallel_map(_one, athlete_ids) if f is not None]
-    return _season_concat(frames)
+    # ESPN undercounts double-doubles in some seasons and has dropped some players: season_lines.py.
+    return complete_from_box(_season_concat(frames), pb)
 
 
 def player_core_builder(season: int, *, raw_root: Path, base: Path) -> pl.DataFrame:
