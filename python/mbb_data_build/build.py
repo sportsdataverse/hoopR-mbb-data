@@ -78,7 +78,8 @@ def build_season(
         a per-game dataset with no listed games under ``allow_empty``).
 
     Raises:
-        SeasonBuildError: The season schedule could not be read (whatever
+        SeasonBuildError: A box whose games have plays was built without their pbp
+            (:func:`_check_plays_built`). The season schedule could not be read (whatever
             ``allow_empty`` says); a per-game dataset had a listed game whose
             payload was absent or unreadable, or whose reshape raised; it listed
             games but reshaped none of them; or (without ``allow_empty``) the
@@ -303,7 +304,8 @@ def _check_plays_built(
     """Fail a box whose second-chance columns would come out blank for want of the season's built pbp.
 
     The columns are counted from ``base``'s pbp. A box none of whose games have plays (NBA 1994-2001, men's
-    college 2004 and 2005) passes; one game missing from the built pbp is only warned about, by the count.
+    college 2004 and 2005) passes. So does one with up to half of its games with plays missing from the built
+    pbp (NBA 2003 has five with a handful of plays, which the pbp leaves out): the count warns about those.
     """
     ids = pl.col("game_id").cast(pl.Int64)
     games = set(out.select(ids).to_series()) & set(with_plays)
@@ -317,10 +319,11 @@ def _check_plays_built(
         why = f"the payloads name season(s) {seasons}"
     elif not path.is_file():
         why = f"no built pbp at {path}"
-    elif not games & set(pl.read_parquet(path, columns=["game_id"]).select(ids).to_series()):
-        why = f"none of them is in the built pbp at {path}"
     else:
-        return
+        built = set(pl.read_parquet(path, columns=["game_id"]).select(ids).to_series())
+        if 2 * len(games - built) <= len(games):
+            return
+        why = f"{len(games - built)} of them are not in the built pbp at {path}"
     raise SeasonBuildError(
         f"{dataset} {season}: {len(games)} game(s) have plays, but {why}: the second-chance columns would be "
         "blank. Build pbp into the same --base first; nothing written"
