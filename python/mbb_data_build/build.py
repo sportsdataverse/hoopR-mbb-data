@@ -50,6 +50,7 @@ def build_season(
     publish_release: bool = False,
     dry_run: bool = False,
     allow_empty: bool = False,
+    allow_blank_second_chance: bool = False,
     skip_games: frozenset[int] | set[int] = frozenset(),
 ) -> pl.DataFrame:
     """Build one dataset/season from the raw checkout: reshape, union, write, (opt) publish.
@@ -66,6 +67,8 @@ def build_season(
             unless games scheduled more than 36 h ago still have no payload (the
             raw scraper is behind). It never excuses a failed game, a season whose
             listed games all reshape to nothing, or a season-level builder with 0 rows.
+        allow_blank_second_chance: team_box / player_box -- build without the season's built pbp under
+            ``base``, second-chance columns blank, instead of failing (a comparison, never a release).
         skip_games: Game ids to let through when their payload is absent, unreadable or
             fails to reshape (default none; each one is logged). A per-game opt-in for a
             permanently bad payload.
@@ -197,6 +200,7 @@ def build_season(
     frames: list[pl.DataFrame] = []
     missing: list[int] = []
     failed: list[tuple[int, str]] = []
+    with_plays: list[int] = []  # games whose payload holds plays
 
     def _read_reshape(gid: int):
         res = _read_reshape_strict(gid)
@@ -216,6 +220,8 @@ def build_season(
             return ("failed", None, gid, f"read failed: {e}")
         if final is None:
             return ("missing", None, gid, None)
+        if final.get("plays"):
+            with_plays.append(gid)
         try:
             frame = reshape(final, season=season, game_id=gid)
         except Exception as e:  # noqa: BLE001 - collected, then the season fails below
@@ -270,6 +276,18 @@ def build_season(
     # write/publish (stable, NA last).
     if "game_date" in out.columns:
         out = out.sort("game_date", descending=True, nulls_last=True, maintain_order=True)
+    # the boxes count their second-chance columns from the built pbp: without it they would ship blank
+    plays = Path(base) / "pbp" / "parquet" / f"play_by_play_{season}.parquet"
+    if (
+        spec.reshaper in ("team_box", "player_box")
+        and with_plays
+        and not allow_blank_second_chance
+        and not plays.is_file()
+    ):
+        raise SeasonBuildError(
+            f"{dataset} {season}: no built pbp at {plays}, and {len(with_plays)} game(s) have plays: the "
+            "second-chance columns would be blank. Build pbp into the same --base first; nothing written"
+        )
     # MBB season-level passes (player_box dedupe; the second-chance columns,
     # which read the season's already-built pbp under ``base``).
     if spec.reshaper in reshapers.SEASON_POSTPROCESS:
