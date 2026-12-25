@@ -6,7 +6,7 @@ in it, and when it last ran.** Ported from the shipped
 to what this repo actually has:
 
 * This package has no ``models.py`` (pydantic schema declarations), and
-  ``column_descriptions.yaml`` covers only the three derived datasets so far --
+  ``column_descriptions.yaml`` covers only the three derived datasets and pbp's score columns --
   the rest is its own deferred phase (spec D39 / column-description
   authoring), not something to fabricate here.
   Column tables are therefore derived from a REAL committed parquet found
@@ -331,7 +331,7 @@ def release_status(tag: str, *, live: bool) -> dict[str, str]:
 def column_table(dataset: str) -> str:
     """The ``col_name | type | description`` table for one dataset.
 
-    ``column_descriptions.yaml`` holds texts for the derived datasets only
+    ``column_descriptions.yaml`` holds texts for the derived datasets and pbp's score columns only
     (spec D39/D40 authoring of the rest is separate follow-up work); an empty
     cell here is the honest state, not a placeholder bug.
     """
