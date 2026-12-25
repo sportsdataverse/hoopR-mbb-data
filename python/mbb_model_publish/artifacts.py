@@ -53,13 +53,22 @@ def _gh_runner(args: list) -> None:
 
 
 def _gh_release_exists(tag: str, repo: str) -> bool:
-    """True if a GitHub release for ``tag`` already exists on ``repo``."""
+    """True if a GitHub release for ``tag`` already exists on ``repo``.
+
+    Asks REST, not ``gh release view``, which can say "release not found" of a release that exists
+    when the request limit is spent. Only a 404 means missing; anything else raises.
+    """
     r = subprocess.run(
-        ["gh", "release", "view", tag, "--repo", repo],
+        ["gh", "api", f"repos/{repo}/releases/tags/{tag}", "--silent"],
         capture_output=True,
+        text=True,
         timeout=GH_TIMEOUT_SECONDS,
     )
-    return r.returncode == 0
+    if r.returncode == 0:
+        return True
+    if "HTTP 404" in r.stderr:
+        return False
+    raise RuntimeError(f"could not check release {tag} on {repo}: {r.stderr.strip()}")
 
 
 def fetch_release_card(tag: str, repo: str, name: str, *, get=None) -> dict | None:
