@@ -504,3 +504,31 @@ def test_ledger_cli_publishes_nothing_for_a_young_season(tmp_path, monkeypatch, 
     assert main(["adjustment-ledger", "--seasons", "2027", "--out", str(tmp_path)]) == 0
     assert "nothing to publish" in capsys.readouterr().out
     assert list(tmp_path.iterdir()) == []
+
+
+def test_only_a_404_means_the_release_is_missing(monkeypatch):
+    import subprocess
+
+    import pytest
+    from mbb_model_publish import artifacts
+
+    # gh release view says "release not found" at the request limit too, so REST is asked instead
+    answers = {
+        "gh: Not Found (HTTP 404)": False,
+        "gh: API rate limit exceeded for user ID 1. (HTTP 403)": None,
+        "release not found": None,
+        "": None,
+    }
+    for err, want in answers.items():
+        monkeypatch.setattr(
+            artifacts.subprocess, "run", lambda a, **k: subprocess.CompletedProcess(a, 1, "", err)
+        )
+        if want is None:
+            with pytest.raises(RuntimeError, match="could not check release t on o/r"):
+                artifacts._gh_release_exists("t", "o/r")
+        else:
+            assert artifacts._gh_release_exists("t", "o/r") is want
+    monkeypatch.setattr(
+        artifacts.subprocess, "run", lambda a, **k: subprocess.CompletedProcess(a, 0, "", "")
+    )
+    assert artifacts._gh_release_exists("t", "o/r") is True
