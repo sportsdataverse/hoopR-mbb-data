@@ -2,11 +2,13 @@ name: Rebuild one MBB dataset
 
 # Rebuilds one dataset for the seasons given, from the raw store, and publishes only that dataset. Use it to
 # repair a past season: daily_mbb.yml rebuilds every dataset of a season, and a rebuild can change more than
-# the file that needed fixing. Dry run by default. The publish guard stays on and there is no input to skip it.
+# the file that needed fixing. Dry run by default. The publish guard stays on unless skip_publish_guard is ticked,
+# which is for a file that holds the wrong data (a 2025 roster file filled with the 2026 rosters), one season at a time.
 #
 # One season at a time: publish, then commit that season's parquet. A failed season is reported and skipped.
-# Box scores only. pbp has pbp_rescore.yml, and the datasets with a manifest or a live source need more than
-# one file committed.
+# Box scores and rosters only. pbp has pbp_rescore.yml, player_season_stats has complete_season_lines.yml, and the
+# datasets with a live source need more than one file committed. rosters builds a past season from the committed
+# game_rosters, player_core and player_box.
 
 # Same group as daily_mbb.yml: both commit to main. Start this well clear of the 07:00 UTC daily build.
 concurrency:
@@ -23,6 +25,7 @@ on:
         options:
           - team_box
           - player_box
+          - rosters
       seasons:
         description: "Seasons, space separated (e.g. 2003 2004)"
         required: true
@@ -32,6 +35,11 @@ on:
         required: false
         type: boolean
         default: true
+      skip_publish_guard:
+        description: "Publish even if the file lost rows, columns or ids the release has (one season only)"
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -44,6 +52,7 @@ jobs:
       DATASET: ${{ inputs.dataset }}
       SEASONS: ${{ inputs.seasons }}
       DRY_RUN: ${{ inputs.dry_run }}
+      SDV_SKIP_PUBLISH_GUARD: ${{ inputs.skip_publish_guard }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -55,6 +64,9 @@ jobs:
             mbb/schedules
             mbb/team_box
             mbb/player_box
+            mbb/game_rosters
+            mbb/player_core
+            mbb/rosters
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
@@ -74,6 +86,9 @@ jobs:
           for season in $SEASONS; do
             [[ "$season" =~ ^20[0-9]{2}$ ]] || { echo "::error ::not a season: $season"; exit 1; }
           done
+          if [ "$SDV_SKIP_PUBLISH_GUARD" = "true" ] && [ "$(wc -w <<<"$SEASONS")" -ne 1 ]; then
+            echo "::error ::skip_publish_guard takes one season at a time"; exit 1
+          fi
           raw="https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main"
           for season in $SEASONS; do
             echo "::group::$DATASET $season"

@@ -23,6 +23,7 @@ from pathlib import Path
 import polars as pl
 import pytest
 from mbb_data_build import ingest, reshapers
+from mbb_data_build.season_lines import SOURCE_COL
 
 from tests.mbb_data_build._parity_helpers import assert_parquet_parity
 from tests.mbb_data_build.conftest import RAW_ROOT, _skip_if_no_raw_checkout, oracle_path
@@ -110,6 +111,23 @@ def _without_split_counts(df: pl.DataFrame) -> pl.DataFrame:
 
 def _built(built_base: Path, dataset: str) -> pl.DataFrame:
     return pl.read_parquet(built_base / dataset / "parquet" / f"{dataset}_2025.parquet")
+
+
+def _espn_part(py: pl.DataFrame, r: pl.DataFrame) -> tuple[pl.DataFrame, pl.DataFrame]:
+    """Both frames without what ``season_lines`` took from the box scores.
+
+    A release published before ``stat_source`` holds ESPN's lines alone. The build must differ from
+    it only by rows it marks ``player_box``: new ones, and counts that went up.
+    """
+    if SOURCE_COL in r.columns:
+        return py, r
+    key = ["athlete_id", "category", "stat_name"]
+    ours = py.filter(pl.col(SOURCE_COL) == "player_box")
+    both = r.join(ours, on=key, how="inner", suffix="_ours")
+    assert set(both["stat_name"]) <= {"doubleDouble", "tripleDouble"}
+    assert (both["value_ours"] > both["value"].fill_null(0)).all(), "a count may only go up"
+    espn = py.filter(pl.col(SOURCE_COL) == "espn").drop(SOURCE_COL)
+    return espn, r.join(ours, on=key, how="anti")
 
 
 def test_player_season_stats_split_counts_match_their_text_2025(built_base):
@@ -209,6 +227,7 @@ def test_player_season_stats_parity_full_2025(built_base):
     r = pl.read_parquet(release)
     assert set(_IDENTITY_COLS) <= set(r.columns)
     kind = _oracle_kind(release)
+    py, r = _espn_part(py, r)
 
     # The release predates #1201 until it is republished: only then strip the count rows.
     # Once it carries them, the count rows are compared in full (R's split_made_attempted()
@@ -260,6 +279,7 @@ def test_player_season_stats_identity_is_the_latest_player_box_row_2025(built_ba
 def test_player_season_stats_team_slug_is_the_raw_payload_slug_2025(built_base):
     py = _built(built_base, "player_season_stats")
     r = pl.read_parquet(oracle_path("player_season_stats", "player_season_stats"))
+    py, r = _espn_part(py, r)
     moved = _moved_slugs(py, r)
     new = set(moved.get_column("athlete_id").to_list()) - _pinned_ids(_RESLUGGED_IDS)
     assert not new, f"{len(new)} athletes newly changed team_slug: {sorted(new)[:20]}"

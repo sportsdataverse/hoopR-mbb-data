@@ -1,0 +1,85 @@
+name: Complete past MBB season lines
+
+# Adds the box score corrections of season_lines.py to player_season_stats files published before it existed,
+# and publishes only those files. It starts from the committed files, not from the raw store, so nothing else
+# in them moves. Dry run by default. The publish guard stays on. A season already completed is left alone.
+
+# Same group as the daily build: both commit to main.
+concurrency:
+  group: ${{ github.repository }}-commit
+  cancel-in-progress: false
+
+on:
+  workflow_dispatch:
+    inputs:
+      seasons:
+        description: "Seasons, space separated (e.g. 2018 2019)"
+        required: true
+        type: string
+      dry_run:
+        description: "Build and check only: publish nothing, commit nothing"
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  complete:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SEASONS: ${{ inputs.seasons }}
+      DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: main
+          sparse-checkout: |
+            python
+            mbb/player_box
+            mbb/player_season_stats
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v8.1.0
+        with:
+          cache-dependency-glob: uv.lock
+
+      - name: Sync deps
+        run: uv sync --frozen
+
+      - name: Complete, publish and commit
+        env:
+          GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+        run: |
+          git config user.name "Github Action"
+          git config user.email "action@github.com"
+          failed=""
+          for season in $SEASONS; do
+            [[ "$season" =~ ^20[0-9]{2}$ ]] || { echo "::error ::not a season: $season"; exit 1; }
+          done
+          for season in $SEASONS; do
+            echo "::group::$season"
+            args=("$season" --base ../mbb)
+            [ "$DRY_RUN" = "true" ] || args+=(--publish)
+            if ! uv run --no-sync --directory python python -m mbb_data_build.complete_season_lines "${args[@]}"; then
+              echo "::error ::$season failed: the publish guard refused it, or its upload stopped part way"
+              failed="$failed $season"
+              git checkout -q -- mbb/player_season_stats
+            elif [ "$DRY_RUN" != "true" ]; then
+              git add mbb/player_season_stats
+              if ! git diff --cached --quiet; then
+                git commit -q -m "fix(player_season_stats): complete ${season} from the box scores"
+                pushed=""
+                for attempt in 1 2 3; do
+                  git push -q origin HEAD:main && { pushed=1; break; }
+                  git fetch -q origin main && git rebase -q --merge origin/main || { git rebase --abort || true; break; }
+                done
+                [ -n "$pushed" ] || { echo "::error ::$season is published but its commit did not reach main"; failed="$failed $season"; }
+              fi
+            fi
+            echo "::endgroup::"
+          done
+          [ -z "$failed" ] || { echo "::error ::failed seasons:$failed"; exit 1; }
