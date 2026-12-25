@@ -144,7 +144,8 @@ logs/                                 # Per-season run logs (committed)
 .github/workflows/
   daily_mbb.yml                       # Daily cron + repository_dispatch + workflow_dispatch
   pbp_rescore.yml                     # By hand: rescore + republish finished pbp seasons from the tree
-  rebuild_dataset.yml                 # By hand: rebuild + republish team_box or player_box for past seasons
+  rebuild_dataset.yml                 # By hand: rebuild + republish team_box, player_box or rosters for past seasons
+  complete_season_lines.yml           # By hand: complete past player_season_stats from the box scores + republish
 ```
 
 `mbb/mbb_games_in_data_repo.csv` and `mbb_schedule_master.csv` (at the repo
@@ -266,8 +267,12 @@ no bio or team colors), from `python/` as the daily script does:
 ## Rebuilding one box score dataset
 
 `.github/workflows/rebuild_dataset.yml` (`workflow_dispatch`: `dataset`, `seasons`, `dry_run`, default true) rebuilds
-`team_box` or `player_box` from raw for the seasons given and publishes and commits only that dataset, with the publish
-guard on. Use it for a past season instead of `daily_mbb.yml`, which rebuilds every dataset of the season.
+`team_box` or `player_box` from raw, or `rosters` from the game rosters, for the seasons given and publishes and commits
+only that dataset, with the publish guard on. Use it for a past season instead of `daily_mbb.yml`, which rebuilds every
+dataset of the season. `skip_publish_guard` takes one season and is for a file that holds the wrong data.
+
+ESPN's player season lines are completed from the box scores (`season_lines.py`). `complete_season_lines.yml` does that
+for past seasons from the committed files, without a rebuild from raw; a season that already has `stat_source` is skipped.
 
 ESPN's summaries have team totals for 1 game in 2003 and 12 in 2004, so `team_box` holds 2 and 24 rows there. That is
 not a gap a rebuild can fill.
