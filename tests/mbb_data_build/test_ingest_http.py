@@ -25,6 +25,7 @@ def net(monkeypatch):
 
     monkeypatch.setattr(requests, "get", get)
     monkeypatch.setattr(ingest, "_sleep", sleeps.append)
+    monkeypatch.setattr(ingest, "_throttle_extra_used", 0)
     monkeypatch.delenv("HOOPR_MBB_HTTP_ATTEMPTS", raising=False)
     return calls, sleeps, script
 
@@ -73,7 +74,39 @@ def test_retry_after_is_honoured_but_capped(net):
     calls, sleeps, script = net
     script.extend([Resp(429, headers={"Retry-After": "7"}), Resp(429, headers={"Retry-After": "99999"}), Resp(200)])
     ingest._http_get_bytes("https://x/y")
-    assert sleeps == [7.0, 120.0]
+    assert 7.0 <= sleeps[0] <= 7.5 and 120.0 <= sleeps[1] <= 121.0  # plus jitter
+
+
+def test_a_throttled_read_outlasts_five_429s(net):
+    calls, sleeps, script = net
+    script.extend([Resp(429)] * 7 + [Resp(200, b"ok")])
+    assert ingest._http_get_bytes("https://x/y") == b"ok"
+    assert len(calls) == 8
+    assert all(b <= s <= 1.5 * b for s, b in zip(sleeps, [1, 2, 4, 8, 16, 30, 30], strict=True))
+
+
+def test_a_throttled_read_still_fails_in_the_end(net):
+    calls, _, script = net
+    script.extend([Resp(429)] * ingest._THROTTLE_ATTEMPTS)
+    with pytest.raises(ingest.RawFetchError, match="HTTP 429 after 10 attempts"):
+        ingest._http_get_bytes("https://x/y")
+
+
+def test_a_server_error_does_not_get_the_throttled_attempts(net):
+    calls, _, script = net
+    script.extend([Resp(502)] * 5)
+    with pytest.raises(ingest.RawFetchError, match="HTTP 502 after 5 attempts"):
+        ingest._http_get_bytes("https://x/y")
+
+
+def test_the_throttle_budget_bounds_a_full_block(net, monkeypatch):
+    calls, _, script = net
+    monkeypatch.setattr(ingest, "_throttle_extra_used", ingest._THROTTLE_EXTRA_BUDGET - 1)
+    script.extend([Resp(429)] * 20)
+    for expected in (6, 11):
+        with pytest.raises(ingest.RawFetchError, match="HTTP 429"):
+            ingest._http_get_bytes("https://x/y")
+        assert len(calls) == expected
 
 
 def test_the_backoff_is_capped(net, monkeypatch):
