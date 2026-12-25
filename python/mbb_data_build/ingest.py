@@ -21,6 +21,8 @@ from __future__ import annotations
 import io
 import json
 import os
+import random
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
@@ -87,6 +89,24 @@ _HTTP_ATTEMPTS = 5
 _BACKOFF_CAP = 30.0
 _RETRY_AFTER_CAP = 120.0
 _sleep = time.sleep  # tests replace it
+#: A throttled read (429, a rate-limit 403) may go on past ``_HTTP_ATTEMPTS``, up to this many attempts, unless
+#: ``HOOPR_MBB_HTTP_ATTEMPTS`` sets the number. raw.githubusercontent throttles single reads while the others
+#: pass: the women's daily build got five 429s in a row on 1 to 2 of 2,622 games on 2026-12-24 and failed twice.
+_THROTTLE_ATTEMPTS = 10
+#: Extra throttled attempts one process may spend, so an address that is refused outright still fails in minutes.
+_THROTTLE_EXTRA_BUDGET = 200
+_throttle_lock = threading.Lock()
+_throttle_extra_used = 0
+
+
+def _take_throttle_extra() -> bool:
+    """Spend one extra throttled attempt from the process budget; False when it is used up."""
+    global _throttle_extra_used
+    with _throttle_lock:
+        if _throttle_extra_used >= _THROTTLE_EXTRA_BUDGET:
+            return False
+        _throttle_extra_used += 1
+        return True
 
 
 def _attempts() -> int:
@@ -127,8 +147,10 @@ def _http_get_bytes(url: str) -> bytes | None:
 
     Transport errors (including a truncated body), 429, 5xx and rate-limit 403s are retried with
     backoff (``Retry-After`` honoured, capped at 120 s) up to ``HOOPR_MBB_HTTP_ATTEMPTS`` times;
-    once they are exhausted, and at once for any other status (a plain 403, 401, 400), it raises
-    :class:`RawFetchError`. A failed read is never reported as an absent one.
+    a throttled read (429, rate-limit 403) gets up to ``_THROTTLE_ATTEMPTS`` while that variable is
+    unset and the process has ``_THROTTLE_EXTRA_BUDGET`` left, with jitter so the workers do not all
+    come back at once. Once they are exhausted, and at once for any other status (a plain 403, 401,
+    400), it raises :class:`RawFetchError`. A failed read is never reported as an absent one.
     """
     import requests
 
@@ -137,9 +159,11 @@ def _http_get_bytes(url: str) -> bytes | None:
     if pat and url.startswith("https://api.github.com/"):
         headers["Authorization"] = f"token {pat}"
     attempts = _attempts()
+    most = attempts if "HOOPR_MBB_HTTP_ATTEMPTS" in os.environ else _THROTTLE_ATTEMPTS
     last = "no attempt"
-    for attempt in range(attempts):
+    for attempt in range(most):
         resp = None
+        throttled = False
         try:
             resp = requests.get(url, headers=headers, timeout=60)
             body = resp.content
@@ -165,11 +189,15 @@ def _http_get_bytes(url: str) -> bytes | None:
             if code == 404:
                 return None
             last = f"HTTP {code}"
-            if not (code == 429 or code >= 500 or (code == 403 and _is_rate_limited(resp))):
+            throttled = code == 429 or (code == 403 and _is_rate_limited(resp))
+            if not throttled and code < 500:
                 raise RawFetchError(f"{url}: {last} (not retried)")
-        if attempt + 1 < attempts:
-            _sleep(_retry_delay(resp, attempt))
-    raise RawFetchError(f"{url}: {last} after {attempts} attempts")
+        done = attempt + 1
+        if done == most or (done >= attempts and not (throttled and _take_throttle_extra())):
+            break
+        delay = _retry_delay(resp, attempt)
+        _sleep(delay + random.uniform(0.0, 0.5) * min(2.0**attempt, _BACKOFF_CAP) if throttled else delay)
+    raise RawFetchError(f"{url}: {last} after {done} attempts")
 
 
 def _cache_root() -> Path:
