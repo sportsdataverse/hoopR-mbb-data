@@ -2,6 +2,7 @@
 
 import subprocess
 
+import polars as pl
 import pytest
 import requests
 from mbb_data_build import ingest, raw_git
@@ -145,15 +146,16 @@ def test_a_build_stops_when_the_host_and_git_both_fail(origin, tmp_path):
     assert not list((tmp_path / "out").rglob("*.parquet"))
 
 
-def test_a_build_stops_when_one_game_is_refused_by_both(origin, tmp_path, monkeypatch):
+def test_a_build_stops_when_its_games_are_refused_by_both(origin, tmp_path, monkeypatch):
     """The schedule arrives, the games do not: no season file is written."""
     from mbb_data_build.build import SeasonBuildError, build_season
 
     _, clone, *_ = origin
     clone.url = (tmp_path / "nowhere").as_uri()
-    monkeypatch.setattr(ingest, "listed_game_ids", lambda *a, **k: list(range(1, 41)))
-    with pytest.raises(SeasonBuildError, match="40"):
-        build_season("pbp", 2027, base=tmp_path / "out", raw_root=ROOT)
+    schedule = pl.DataFrame({"game_id": range(1, 41), "game_json": True})
+    monkeypatch.setattr(ingest, "_read_season_schedule", lambda season, root: schedule)
+    with pytest.raises(SeasonBuildError, match=r"40.*git failed 4 times"):
+        build_season("team_box", 2027, base=tmp_path / "out", raw_root=ROOT)
     assert not list((tmp_path / "out").rglob("*.parquet"))
 
 

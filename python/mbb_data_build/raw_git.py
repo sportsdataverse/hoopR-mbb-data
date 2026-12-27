@@ -6,7 +6,7 @@ here for a file that used up its attempts. After ``_REFUSALS`` such files the pr
 
 The repository is cloned without file contents (about 12 MB, seconds) into a temporary folder. The files a
 ``parallel_map`` is about to ask for are then downloaded together: 2,757 games take about a minute that way, and
-one git process per file took more than ten on the Windows runner.
+one download per file had not finished after nine on the Windows runner.
 
 The contract is the HTTP reader's: ``None`` only when the commit does not hold the file, :class:`GitReadError`
 for any failure, so a refused read never looks like an absent one. The first failure that outlasts its retries
