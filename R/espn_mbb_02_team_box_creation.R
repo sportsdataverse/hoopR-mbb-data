@@ -35,6 +35,7 @@ opt <- parse_args(OptionParser(option_list = option_list))
 options(stringsAsFactors = FALSE)
 options(scipen = 999)
 years_vec <- opt$s:opt$e
+source(file.path("R", "raw_download_helper.R"))
 
 # --- compile into team_box_{year}.parquet ---------
 
@@ -53,29 +54,19 @@ mbb_team_box_games <- function(y) {
     )
 
     future::plan("multisession")
-    espn_df <- furrr::future_map_dfr(
+    reads <- furrr::future_map(
       season_team_box_list,
       function(x) {
-        tryCatch(
-          expr = {
-            resp <- glue::glue(
-              "https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/{x}.json"
-            )
-            tryCatch(
-              hoopR:::helper_espn_mbb_team_box(resp),
-              error = function(e) NULL,
-              warning = function(w) NULL
-            )
-          },
-          error = function(e) {
-            message(glue::glue(
-              "{Sys.time()}: game_id {x} team box issue with error {e}"
-            ))
-          }
+        raw_read(
+          x,
+          glue::glue("https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/{x}.json"),
+          function(path) hoopR:::helper_espn_mbb_team_box(path)
         )
       },
       .options = furrr::furrr_options(seed = TRUE)
     )
+    # the schedule says every one of these files exists
+    espn_df <- raw_bind(reads, glue::glue("team_box {y}"), absent = "fail")
 
     if (nrow(espn_df) > 0 && !("largest_lead" %in% colnames(espn_df))) {
       espn_df$largest_lead <- NA_character_

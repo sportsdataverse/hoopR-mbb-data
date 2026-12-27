@@ -144,6 +144,7 @@ hoopR-mbb-data/
 │   ├── mbb_12_schedule_crosswalk_creation.R
 │   ├── mbb_13_player_crosswalk_creation.R
 │   ├── minify_json_folders.R
+│   ├── raw_download_helper.R
 │   ├── rebuild_mbb_master_schedule.R
 │   └── run_summary.R
 ├── docs/   # explainers, model reports and dataset docs

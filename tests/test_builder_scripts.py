@@ -1,5 +1,6 @@
 """Guards on the daily driver shell script (the WBB twin carries the same test)."""
 
+import re
 from pathlib import Path
 
 DAILY_SH = Path(__file__).resolve().parents[1] / "scripts" / "daily_mbb_data_processor.sh"
@@ -23,5 +24,5 @@ def test_wp_enrich_is_gated_on_every_input_it_reads():
     assert "PBP_RC" not in sh, "the pbp-only guard is back; wp_enrich needs all three inputs"
     # GAP_RC (3) = built + published, only the release check failed: inputs stay fresh
     assert 'if [ "$rc" -ne 3 ]; then WP_INPUT_RC=$rc; fi;;' in sh
-    assert "*01_pbp*|*02_team_box*) WP_INPUT_RC=$rc" in sh
+    assert re.search(r"\*_01_pbp\*\|\*_02_team_box\*\|\*_03_player_box\*\)\s+WP_INPUT_RC=\$rc", sh)
     assert 'if [ "${WP_INPUT_RC:-0}" != "0" ]; then' in sh

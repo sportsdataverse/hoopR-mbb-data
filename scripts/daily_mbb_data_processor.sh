@@ -191,6 +191,13 @@ sdv_commit_push() {
   return 1
 }
 
+# A failed R stage can leave a schedule without its flags in the working tree, and the commit below would
+# push it. Put the folder back to the last commit.
+discard_local() {
+  git restore --staged --worktree -- "$1" >/dev/null 2>&1 || true
+  git clean -fdq -- "$1" >/dev/null 2>&1 || true
+}
+
 # Seasons whose shots or schedules were not rebuilt in this run (run_py_derived). A file, because
 # each season's block runs in a subshell.
 STALE_HISTORY=$(mktemp "/tmp/hoopR_mbb_stale_history.XXXXXX")
@@ -211,6 +218,7 @@ do
         git config --local user.email "action@github.com"
         git config --local user.name "Github Action"
         SEASON_RC=0
+        R_CHAIN_FAILED=0
         # Every input wp_enrich reads out of the tree (pbp, schedules, team_box).
         # A failed build leaves the PREVIOUS run's file in place, so enriching on
         # top of it would publish stale auxiliary data as fresh.
@@ -283,12 +291,28 @@ do
         }
         run_r() {
             local script="$1"
+            # 01, 02 and 03 pass the season's schedule on through the tree, each adding its flag, and 03
+            # publishes it: after a failed 01 or 02 it would go out without that flag.
+            case "$script" in
+                *_02_team_box*|*_03_player_box*)
+                    if [ "$R_CHAIN_FAILED" = "1" ]; then
+                        echo "::warning ::skipping $script for season $i: an earlier stage it reads the schedule from failed"
+                        return 0
+                    fi
+                    ;;
+            esac
             echo "::group::$script $i"
             Rscript "$script" -s "$i" -e "$i" || {
                 rc=$?
                 echo "::warning ::$script for season $i exited with code $rc"
                 SEASON_RC=$rc
-                case "$script" in *01_pbp*|*02_team_box*) WP_INPUT_RC=$rc;; esac
+                case "$script" in
+                    *_01_pbp*|*_02_team_box*|*_03_player_box*)
+                        WP_INPUT_RC=$rc  # the schedule goes back to the previous run's, which wp_enrich reads
+                        R_CHAIN_FAILED=1
+                        discard_local mbb/schedules
+                        ;;
+                esac
             }
             echo "::endgroup::"
         }

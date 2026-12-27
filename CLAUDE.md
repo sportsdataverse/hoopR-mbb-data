@@ -93,6 +93,14 @@ workflow `::error::` after all requested seasons finish. Whatever datasets
 succeeded are committed regardless (per-dataset `tryCatch` keeps partial
 output usable).
 
+A failed download never drops a game silently: the stages read the raw repo only through `R/raw_download_helper.R`
+(the same file in hoopR-mbb-data and hoopR-nba-data: change both), which retries a 429, a 5xx, a rate-limit 403 or a
+broken transfer like the Python build does. A file that still cannot be downloaded stops that season's dataset
+before it is built, names the ids and ends the script with an error. For 01 to 03 a listed game with no file (404),
+or one that is not JSON, does the same. A game that downloads and cannot be parsed is left out and named in the log.
+When 01 or 02 fails, `-l R` skips the later ones of 01 to 03, which read its schedule, and puts `mbb/schedules` back
+to the last commit. `wp_enrich` is skipped as well.
+
 ## Python build (`python/mbb_data_build/`)
 
 The polars implementation of the same compile (sdv-py #256 producers). It drives the
@@ -115,11 +123,9 @@ folders and compares the values. Run it before merging a change to either side's
   (`team_box` and `player_box` run stage 01 first, because they read the schedule it writes).
 - **Exit 1** means the two differ, not which one is right: decide that, then fix the other. Exit 2 means the check
   could not run. `PARITY_KEEP=<folder>` keeps both files.
-- **Whole games missing on the R side:** the R stages drop a game they could not fetch without saying so
-  (`tryCatch(..., error = function(e) NULL)`), so a failed download reads as a difference. Over 2,757 games expect a few
-  (9 on 2026-12-27). The report names them: build those alone with `hoopR:::helper_espn_mbb_pbp(<raw json url>)` (or the
-  `team_box` / `player_box` helper) before you look for a cause. A download error there is still a failed download: try
-  it again later. Only a game that downloads and still builds other rows, or none, is a real difference.
+- **Whole games missing on the R side** are a real difference: an R stage whose downloads fail stops with an error (exit
+  2 here) and names the games. Look for them in the R log, which names every game it left out because it could not be
+  parsed. Nine games of 2026-27 have no plays at ESPN, on both sides.
 - **An R stage publishes when it runs directly**, with no dry-run option.
   To look at one stage's output, copy `R/` and `ops/` to an empty folder and run it from there behind the wrapper, which
   replaces the publisher first and stops if it can't:
@@ -149,6 +155,7 @@ R/
   mbb_13_player_crosswalk_creation.R  # Cross-source player crosswalk
   run_summary.R                       # Post-run cli summary -> Action log + $GITHUB_STEP_SUMMARY
   manifest_upload_helper.R            # Shared release-upload helper sourced by creation scripts
+  raw_download_helper.R               # Shared raw-file reader (retry, report, stop) sourced by creation scripts
   rebuild_mbb_master_schedule.R       # Aggregates all per-season schedules into mbb_schedule_master.csv
   minify_json_folders.R               # JSON whitespace minifier (one-off cleanup)
 
