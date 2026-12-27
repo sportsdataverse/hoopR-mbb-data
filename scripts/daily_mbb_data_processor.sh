@@ -192,7 +192,7 @@ sdv_commit_push() {
 }
 
 # A failed R stage can leave a schedule without its flags in the working tree, and the commit below would
-# push it. Put the folder back to the last commit.
+# push it. Put the files back to the last commit. The argument is a git pathspec.
 discard_local() {
   git restore --staged --worktree -- "$1" >/dev/null 2>&1 || true
   git clean -fdq -- "$1" >/dev/null 2>&1 || true
@@ -301,6 +301,8 @@ do
                     fi
                     ;;
             esac
+            local started
+            started=$(mktemp)
             echo "::group::$script $i"
             Rscript "$script" -s "$i" -e "$i" || {
                 rc=$?
@@ -308,12 +310,18 @@ do
                 SEASON_RC=$rc
                 case "$script" in
                     *_01_pbp*|*_02_team_box*|*_03_player_box*)
-                        WP_INPUT_RC=$rc  # the schedule goes back to the previous run's, which wp_enrich reads
                         R_CHAIN_FAILED=1
-                        discard_local mbb/schedules
+                        # 03 writes the season's schedule after publishing it and before the all-season files. If it
+                        # got that far the schedule is complete; otherwise put this season's back.
+                        if [[ "$script" != *_03_player_box* ]] \
+                            || [ ! "mbb/schedules/parquet/mbb_schedule_$i.parquet" -nt "$started" ]; then
+                            discard_local "mbb/schedules/*/mbb_schedule_$i.*"
+                            WP_INPUT_RC=$rc  # wp_enrich would read the previous run's schedule
+                        fi
                         ;;
                 esac
             }
+            rm -f "$started"
             echo "::endgroup::"
         }
 

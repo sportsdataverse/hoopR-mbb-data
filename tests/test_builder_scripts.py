@@ -24,5 +24,7 @@ def test_wp_enrich_is_gated_on_every_input_it_reads():
     assert "PBP_RC" not in sh, "the pbp-only guard is back; wp_enrich needs all three inputs"
     # GAP_RC (3) = built + published, only the release check failed: inputs stay fresh
     assert 'if [ "$rc" -ne 3 ]; then WP_INPUT_RC=$rc; fi;;' in sh
-    assert re.search(r"\*_01_pbp\*\|\*_02_team_box\*\|\*_03_player_box\*\)\s+WP_INPUT_RC=\$rc", sh)
+    # test_daily_processor_r_chain.py runs this branch
+    arm = r"\*_01_pbp\*\|\*_02_team_box\*\|\*_03_player_box\*\)((?!;;).)*?WP_INPUT_RC=\$rc"
+    assert re.search(arm, sh, flags=re.S)
     assert 'if [ "${WP_INPUT_RC:-0}" != "0" ]; then' in sh
