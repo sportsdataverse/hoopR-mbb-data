@@ -191,6 +191,19 @@ sdv_commit_push() {
   return 1
 }
 
+# The R stages 01 to 03 hand the season's schedule on through the tree, so a failed one can leave it without its
+# flags, and the commit below would push it. git cannot put it back alone (the rds copies are ignored), hence a copy.
+keep_schedule() {
+  local f
+  for f in mbb/schedules/*/mbb_schedule_"$1".*; do
+    if [ -f "$f" ]; then mkdir -p "$2/$(dirname "$f")" && cp -p "$f" "$2/$f"; fi
+  done
+}
+put_schedule_back() {
+  rm -f mbb/schedules/*/mbb_schedule_"$1".*
+  cp -R "$2"/. .
+}
+
 # Seasons whose shots or schedules were not rebuilt in this run (run_py_derived). A file, because
 # each season's block runs in a subshell.
 STALE_HISTORY=$(mktemp "/tmp/hoopR_mbb_stale_history.XXXXXX")
@@ -211,6 +224,8 @@ do
         git config --local user.email "action@github.com"
         git config --local user.name "Github Action"
         SEASON_RC=0
+        R_CHAIN_FAILED=0
+        if [ "$LANG_MODE" = "R" ]; then SCHEDULE_KEPT=$(mktemp -d); keep_schedule "$i" "$SCHEDULE_KEPT"; fi
         # Every input wp_enrich reads out of the tree (pbp, schedules, team_box).
         # A failed build leaves the PREVIOUS run's file in place, so enriching on
         # top of it would publish stale auxiliary data as fresh.
@@ -283,13 +298,37 @@ do
         }
         run_r() {
             local script="$1"
+            # 01, 02 and 03 pass the season's schedule on through the tree, each adding its flag, and 03
+            # publishes it: after a failed 01 or 02 it would go out without that flag.
+            case "$script" in
+                *_02_team_box*|*_03_player_box*)
+                    if [ "$R_CHAIN_FAILED" = "1" ]; then
+                        echo "::warning ::skipping $script for season $i: an earlier stage it reads the schedule from failed"
+                        return 0
+                    fi
+                    ;;
+            esac
+            local started
+            started=$(mktemp)
             echo "::group::$script $i"
             Rscript "$script" -s "$i" -e "$i" || {
                 rc=$?
                 echo "::warning ::$script for season $i exited with code $rc"
                 SEASON_RC=$rc
-                case "$script" in *01_pbp*|*02_team_box*) WP_INPUT_RC=$rc;; esac
+                case "$script" in
+                    *_01_pbp*|*_02_team_box*|*_03_player_box*)
+                        R_CHAIN_FAILED=1
+                        # 03 writes the season's schedule after publishing it and before the all-season files. If it
+                        # got that far the schedule is complete; otherwise put the previous one back.
+                        if [[ "$script" != *_03_player_box* ]] \
+                            || [ ! "mbb/schedules/parquet/mbb_schedule_$i.parquet" -nt "$started" ]; then
+                            put_schedule_back "$i" "$SCHEDULE_KEPT"
+                            WP_INPUT_RC=$rc  # wp_enrich would read the previous run's schedule
+                        fi
+                        ;;
+                esac
             }
+            rm -f "$started"
             echo "::endgroup::"
         }
 
@@ -355,6 +394,7 @@ do
             echo "derived datasets only: every other dataset keeps its committed tree file"
         elif [ "$LANG_MODE" = "R" ]; then
             for SCRIPT in "${R_DATASETS[@]}"; do run_r "$SCRIPT"; done
+            rm -rf "$SCHEDULE_KEPT"
             for SCRIPT in "${R_CROSSWALKS[@]}"; do run_r_crosswalk "$SCRIPT"; done
         else
             for DS in "${PY_DATASETS[@]}"; do run_py "$DS"; done
