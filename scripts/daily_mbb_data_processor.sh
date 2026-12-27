@@ -193,10 +193,14 @@ sdv_commit_push() {
 
 # The R stages 01 to 03 hand the season's schedule on through the tree, so a failed one can leave it without its
 # flags, and the commit below would push it. git cannot put it back alone (the rds copies are ignored), hence a copy.
+# keep_schedule fails when the copy is not complete.
 keep_schedule() {
   local f
+  [ -d "$2" ] || return 1
   for f in mbb/schedules/*/mbb_schedule_"$1".*; do
-    if [ -f "$f" ]; then mkdir -p "$2/$(dirname "$f")" && cp -p "$f" "$2/$f"; fi
+    if [ -f "$f" ]; then
+      mkdir -p "$2/$(dirname "$f")" && cp -p "$f" "$2/$f" || return 1
+    fi
   done
 }
 put_schedule_back() {
@@ -225,11 +229,16 @@ do
         git config --local user.name "Github Action"
         SEASON_RC=0
         R_CHAIN_FAILED=0
-        if [ "$LANG_MODE" = "R" ]; then SCHEDULE_KEPT=$(mktemp -d); keep_schedule "$i" "$SCHEDULE_KEPT"; fi
         # Every input wp_enrich reads out of the tree (pbp, schedules, team_box).
         # A failed build leaves the PREVIOUS run's file in place, so enriching on
         # top of it would publish stale auxiliary data as fresh.
         WP_INPUT_RC=0
+        if [ "$LANG_MODE" = "R" ]; then
+            if ! SCHEDULE_KEPT=$(mktemp -d) || ! keep_schedule "$i" "$SCHEDULE_KEPT"; then
+                echo "::warning ::season $i: could not copy the schedule aside, so stages 01 to 03, which change it, do not run"
+                SEASON_RC=1; R_CHAIN_FAILED=1; WP_INPUT_RC=1
+            fi
+        fi
         # Datasets whose build failed this run (rc != 3). A failed build leaves the PREVIOUS
         # tree file in place, so a dataset that reads it (BUILD_DEPENDS_ON) is skipped rather
         # than published from stale input: the boxes' second-chance columns and shots read
@@ -301,9 +310,9 @@ do
             # 01, 02 and 03 pass the season's schedule on through the tree, each adding its flag, and 03
             # publishes it: after a failed 01 or 02 it would go out without that flag.
             case "$script" in
-                *_02_team_box*|*_03_player_box*)
+                *_01_pbp*|*_02_team_box*|*_03_player_box*)
                     if [ "$R_CHAIN_FAILED" = "1" ]; then
-                        echo "::warning ::skipping $script for season $i: an earlier stage it reads the schedule from failed"
+                        echo "::warning ::skipping $script for season $i: the season's schedule was not kept, or an earlier stage that passes it on failed"
                         return 0
                     fi
                     ;;
