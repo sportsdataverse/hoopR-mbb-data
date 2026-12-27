@@ -30,6 +30,7 @@ from pathlib import Path
 
 import polars as pl
 
+from mbb_data_build import raw_git
 from mbb_data_build.config import RAW_ROOT_ENV
 
 _RAW_REPO_API = "https://api.github.com/repos/sportsdataverse/hoopR-mbb-raw/contents"
@@ -149,11 +150,15 @@ def _http_get_bytes(url: str) -> bytes | None:
     backoff (``Retry-After`` honoured, capped at 120 s) up to ``HOOPR_MBB_HTTP_ATTEMPTS`` times;
     a throttled read (429, rate-limit 403) gets up to ``_THROTTLE_ATTEMPTS`` while that variable is
     unset and the process has ``_THROTTLE_EXTRA_BUDGET`` left, with jitter so the workers do not all
-    come back at once. Once they are exhausted, and at once for any other status (a plain 403, 401,
+    come back at once. A raw.githubusercontent.com file that uses up its attempts is read with git
+    instead (:mod:`mbb_data_build.raw_git`), and so is every later one in this process. When git fails too,
+    when the attempts for any other URL are exhausted, and at once for any other status (a plain 403, 401,
     400), it raises :class:`RawFetchError`. A failed read is never reported as an absent one.
     """
     import requests
 
+    if raw_git.refused(url):
+        return _read_with_git(url, "raw.githubusercontent.com refused an earlier file")
     headers: dict[str, str] = {}
     pat = os.environ.get("GITHUB_PAT") or os.environ.get("GH_TOKEN")
     if pat and url.startswith("https://api.github.com/"):
@@ -161,6 +166,7 @@ def _http_get_bytes(url: str) -> bytes | None:
     attempts = _attempts()
     most = attempts if "HOOPR_MBB_HTTP_ATTEMPTS" in os.environ else _THROTTLE_ATTEMPTS
     last = "no attempt"
+    has_git = raw_git.handles(url)  # git is quicker than the extra throttled attempts
     for attempt in range(most):
         resp = None
         throttled = False
@@ -193,11 +199,22 @@ def _http_get_bytes(url: str) -> bytes | None:
             if not throttled and code < 500:
                 raise RawFetchError(f"{url}: {last} (not retried)")
         done = attempt + 1
-        if done == most or (done >= attempts and not (throttled and _take_throttle_extra())):
+        if done == most or (done >= attempts and (has_git or not (throttled and _take_throttle_extra()))):
             break
         delay = _retry_delay(resp, attempt)
         _sleep(delay + random.uniform(0.0, 0.5) * min(2.0**attempt, _BACKOFF_CAP) if throttled else delay)
-    raise RawFetchError(f"{url}: {last} after {done} attempts")
+    failure = f"{last} after {done} attempts"
+    if has_git:
+        return _read_with_git(url, failure)
+    raise RawFetchError(f"{url}: {failure}")
+
+
+def _read_with_git(url: str, why: str) -> bytes | None:
+    """``url`` through git, ``None`` only for an absent file; :class:`RawFetchError` when git fails too."""
+    try:
+        return raw_git.read(url)
+    except raw_git.GitReadError as e:
+        raise RawFetchError(f"{url}: {why}, and {e}") from e
 
 
 def _cache_root() -> Path:
