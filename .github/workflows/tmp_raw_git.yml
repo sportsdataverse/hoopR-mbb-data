@@ -8,7 +8,7 @@ jobs:
       fail-fast: false
       matrix: { os: [windows-latest, ubuntu-latest] }
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v8.1.0
@@ -23,7 +23,7 @@ jobs:
           sys.path.insert(0, "python")
           from mbb_data_build import ingest, raw_git
           root = "https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main"
-          raw_git._refused = True
+          raw_git._refusals = 9
           t = time.time()
           ids = ingest.listed_game_ids(2027, raw_root=root)
           print("schedule", len(ids), round(time.time() - t, 1), flush=True)

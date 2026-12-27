@@ -6,7 +6,9 @@ import pytest
 import requests
 from mbb_data_build import ingest, raw_git
 
-URL = "https://raw.githubusercontent.com/sdv/raw/main/"
+ROOT = "https://raw.githubusercontent.com/sdv/raw/main"
+FINAL = f"{ROOT}/mbb/json/final"
+ATTEMPTS = ingest._HTTP_ATTEMPTS
 
 
 def _git(cwd, *args):
@@ -15,12 +17,13 @@ def _git(cwd, *args):
 
 @pytest.fixture
 def origin(tmp_path, monkeypatch):
-    """A repository with two games that ``raw_git`` clones as if it were github.com, and a host that answers 503."""
+    """A repository of 40 games that ``raw_git`` clones as if it were github.com, and a host that refuses."""
     repo = tmp_path / "origin"
     games = repo / "mbb/json/final"
     games.mkdir(parents=True)
     (games / "1.json").write_bytes(b'{"id": 1, "name": "Jos\xc3\xa9"}\r\n')
-    (games / "2.json").write_bytes(b'{"id": 2}')
+    for i in range(2, 41):
+        (games / f"{i}.json").write_text(f'{{"id": {i}}}')
     _git(repo, "init", "--quiet", "-b", "main")
     _git(repo, "config", "uploadpack.allowFilter", "true")
     _git(repo, "config", "uploadpack.allowAnySHA1InWant", "true")
@@ -31,81 +34,141 @@ def origin(tmp_path, monkeypatch):
     asked = []
 
     class Refusal:
-        status_code, content, headers, text = 503, b"", {}, ""
+        content, headers, text, status_code = b"", {}, "", 503
 
     def get(url, **kw):
         asked.append(url)
-        return Refusal()
+        return Refusal
 
     clone = raw_git._Clone("sdv", "raw", "main")
     clone.url = repo.as_uri()
     monkeypatch.setattr(raw_git, "_clones", {("sdv", "raw", "main"): clone})
-    monkeypatch.setattr(raw_git, "_refused", False)
+    monkeypatch.setattr(raw_git, "_refusals", 0)
+    monkeypatch.setattr(raw_git, "_expected", (0, ()))
     monkeypatch.setattr(raw_git, "_sleep", lambda s: None)
     monkeypatch.setattr(ingest, "_sleep", lambda s: None)
     monkeypatch.setattr(requests, "get", get)
     monkeypatch.delenv("HOOPR_MBB_HTTP_ATTEMPTS", raising=False)
     monkeypatch.setenv("GIT_ALLOW_PROTOCOL", "file")  # git downloads a missing file over https only, by default
     monkeypatch.setenv("HOOPR_MBB_CACHE", str(tmp_path / "cache"))
-    return repo, clone, asked
+    return repo, clone, asked, Refusal
 
 
-def test_a_refused_file_is_read_with_git_byte_for_byte(origin):
-    _, _, asked = origin
-    assert ingest._http_get_bytes(URL + "mbb/json/final/1.json") == b'{"id": 1, "name": "Jos\xc3\xa9"}\r\n'
-    assert len(asked) == ingest._HTTP_ATTEMPTS
+@pytest.fixture
+def commands(monkeypatch):
+    """The git commands ``raw_git`` runs."""
+    seen, real = [], raw_git._git
+
+    def spy(args, cwd=None, stdin=b""):
+        seen.append(args)
+        return real(args, cwd, stdin)
+
+    monkeypatch.setattr(raw_git, "_git", spy)
+    return seen
 
 
-def test_after_one_refusal_the_host_is_not_asked_again(origin):
-    _, _, asked = origin
-    ingest._http_get_bytes(URL + "mbb/json/final/1.json")
+@pytest.mark.parametrize("status", [503, 429])
+def test_a_refused_file_is_read_with_git_byte_for_byte(origin, monkeypatch, status):
+    _, _, asked, refusal = origin
+    monkeypatch.setattr(refusal, "status_code", status)
+    assert ingest._http_get_bytes(f"{FINAL}/1.json") == b'{"id": 1, "name": "Jos\xc3\xa9"}\r\n'
+    assert len(asked) == ATTEMPTS
+
+
+def test_the_host_is_asked_again_until_it_refused_a_few_files(origin):
+    _, _, asked, _ = origin
+    for i in range(1, raw_git._REFUSALS + 1):
+        asked.clear()
+        assert ingest.read_final(i, raw_root=ROOT)["id"] == i
+        assert len(asked) == ATTEMPTS
     asked.clear()
-    assert ingest.read_final(2, raw_root=URL.rstrip("/")) == {"id": 2}
+    assert ingest.read_final(9, raw_root=ROOT) == {"id": 9}
     assert asked == []
 
 
-def test_a_file_the_branch_does_not_hold_is_absent(origin):
-    assert ingest._http_get_bytes(URL + "mbb/json/final/3.json") is None
-
-
-def test_only_the_files_asked_for_are_downloaded(origin):
-    _, clone, _ = origin
-    ingest._http_get_bytes(URL + "mbb/json/final/1.json")
+def test_the_files_of_a_map_are_downloaded_together(origin, commands, monkeypatch):
+    monkeypatch.setattr(raw_git, "_refusals", raw_git._REFUSALS)
+    monkeypatch.setattr(raw_git, "_BATCH", 15)
+    ids = [*range(1, 36), 77]  # 77 is on no branch
+    got = ingest.parallel_map(lambda i: ingest.read_final(i, raw_root=ROOT), ids)
+    assert [g and g["id"] for g in got] == [*range(1, 36), None]
+    assert sum("--stdin" in args for args in commands) == 3
+    # the five games nobody asked for were not downloaded
+    _, clone, *_ = origin
     held = subprocess.run(
-        ["git", "rev-list", "--objects", "--all", "--missing=print"], cwd=clone._dir(), check=True, capture_output=True
+        ["git", "rev-list", "--objects", "--all", "--missing=print"], cwd=clone._open(), check=True, capture_output=True
     ).stdout.decode()
-    assert sum(line.startswith("?") for line in held.splitlines()) == 1
+    assert sum(line.startswith("?") for line in held.splitlines()) == 5
 
 
-def test_a_repository_git_cannot_clone_is_a_failed_read(origin, tmp_path):
-    _, clone, _ = origin
+def test_a_file_the_branch_does_not_hold_is_absent(origin):
+    assert ingest._http_get_bytes(f"{FINAL}/77.json") is None
+    assert ingest._http_get_bytes(f"{ROOT}/mbb/no_such_folder/1.json") is None
+
+
+def test_a_repository_git_cannot_clone_is_a_failed_read_once(origin, commands, tmp_path):
+    _, clone, *_ = origin
     clone.url = (tmp_path / "nowhere").as_uri()
-    with pytest.raises(ingest.RawFetchError, match="HTTP 503 after 5 attempts, and git fetch failed 4 times"):
-        ingest._http_get_bytes(URL + "mbb/json/final/1.json")
-    with pytest.raises(ingest.RawFetchError, match="git fetch failed"):
-        ingest.read_final(2, raw_root=URL.rstrip("/"))
+    with pytest.raises(ingest.RawFetchError, match=r"HTTP 503 after 5 attempts, and git failed 4 times \(fetch\): fatal"):
+        ingest._http_get_bytes(f"{FINAL}/1.json")
+    commands.clear()
+    with pytest.raises(ingest.RawFetchError, match="git failed 4 times"):
+        ingest.read_final(2, raw_root=ROOT)
+    assert commands == []
 
 
-def test_a_file_git_cannot_download_is_a_failed_read_not_an_absent_one(origin):
-    repo, clone, _ = origin
-    clone._dir()  # the clone lists both games and holds neither
+@pytest.mark.parametrize("together", [False, True])
+def test_a_download_that_fails_is_a_failed_read_and_ends_the_rest(origin, commands, monkeypatch, together):
+    repo, clone, *_ = origin
+    clone._open()  # the clone lists the games and holds none
     repo.rename(repo.with_name("gone"))
-    with pytest.raises(ingest.RawFetchError, match="git cat-file failed"):
-        ingest._http_get_bytes(URL + "mbb/json/final/1.json")
-    assert not (ingest._cache_root() / "mbb/json/final/1.json").exists()
+    monkeypatch.setattr(raw_git, "_refusals", raw_git._REFUSALS)
+
+    def one(i):
+        with pytest.raises(ingest.RawFetchError, match="git failed 4 times"):
+            ingest.read_final(i, raw_root=ROOT)
+        return True
+
+    assert all(ingest.parallel_map(one, range(1, 41)) if together else [one(i) for i in range(1, 41)])
+    downloads = [a for a in commands if "--stdin" in a or a[0] == "cat-file"]
+    assert len(downloads) == 1
+    assert not list(ingest._cache_root().rglob("*.json"))
 
 
 def test_a_build_stops_when_the_host_and_git_both_fail(origin, tmp_path):
     from mbb_data_build.build import SeasonBuildError, build_season
 
-    _, clone, _ = origin
+    _, clone, *_ = origin
     clone.url = (tmp_path / "nowhere").as_uri()
     with pytest.raises(SeasonBuildError, match="schedule could not be read"):
-        build_season("pbp", 2027, base=tmp_path / "out", raw_root=URL.rstrip("/"))
+        build_season("pbp", 2027, base=tmp_path / "out", raw_root=ROOT)
     assert not list((tmp_path / "out").rglob("*.parquet"))
+
+
+def test_a_build_stops_when_one_game_is_refused_by_both(origin, tmp_path, monkeypatch):
+    """The schedule arrives, the games do not: no season file is written."""
+    from mbb_data_build.build import SeasonBuildError, build_season
+
+    _, clone, *_ = origin
+    clone.url = (tmp_path / "nowhere").as_uri()
+    monkeypatch.setattr(ingest, "listed_game_ids", lambda *a, **k: list(range(1, 41)))
+    with pytest.raises(SeasonBuildError, match="40"):
+        build_season("pbp", 2027, base=tmp_path / "out", raw_root=ROOT)
+    assert not list((tmp_path / "out").rglob("*.parquet"))
+
+
+def test_the_callers_own_repository_is_left_alone(origin, tmp_path, monkeypatch):
+    own = tmp_path / "own"
+    own.mkdir()
+    _git(own, "init", "--quiet")
+    before = (own / ".git/config").read_bytes()
+    monkeypatch.setenv("GIT_DIR", str(own / ".git"))
+    assert ingest._http_get_bytes(f"{FINAL}/2.json") == b'{"id": 2}'
+    assert (own / ".git/config").read_bytes() == before
 
 
 def test_other_addresses_are_never_read_with_git(origin):
     with pytest.raises(ingest.RawFetchError, match="HTTP 503 after 5 attempts$"):
         ingest._http_get_bytes("https://api.github.com/repos/sdv/raw/contents/mbb/json")
-    assert not raw_git.handles("https://raw.githubusercontent.com/sdv/raw/main")
+    for url in (ROOT, f"{FINAL}/", f"{FINAL}/%34.json", f"{FINAL}/4.json?x=1"):
+        assert not raw_git.handles(url)

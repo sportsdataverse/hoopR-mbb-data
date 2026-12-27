@@ -56,6 +56,7 @@ def parallel_map(fn, items):
     byte-identical to the sequential build -- parallelism is a pure speedup.
     """
     items = list(items)
+    raw_git.expect(items)
     if len(items) <= 1:
         return [fn(x) for x in items]
     with ThreadPoolExecutor(max_workers=min(build_workers(), len(items))) as ex:
@@ -90,8 +91,8 @@ _HTTP_ATTEMPTS = 5
 _BACKOFF_CAP = 30.0
 _RETRY_AFTER_CAP = 120.0
 _sleep = time.sleep  # tests replace it
-#: A throttled read (429, a rate-limit 403) may go on past ``_HTTP_ATTEMPTS``, up to this many attempts, unless
-#: ``HOOPR_MBB_HTTP_ATTEMPTS`` sets the number. raw.githubusercontent throttles single reads while the others
+#: A throttled API read (429, a rate-limit 403) may go on past ``_HTTP_ATTEMPTS``, up to this many attempts, unless
+#: ``HOOPR_MBB_HTTP_ATTEMPTS`` sets the number. A raw file goes to git instead (raw_git). raw.githubusercontent throttles single reads while the others
 #: pass: the women's daily build got five 429s in a row on 1 to 2 of 2,622 games on 2026-12-24 and failed twice.
 _THROTTLE_ATTEMPTS = 10
 #: Extra throttled attempts one process may spend, so an address that is refused outright still fails in minutes.
@@ -150,15 +151,16 @@ def _http_get_bytes(url: str) -> bytes | None:
     backoff (``Retry-After`` honoured, capped at 120 s) up to ``HOOPR_MBB_HTTP_ATTEMPTS`` times;
     a throttled read (429, rate-limit 403) gets up to ``_THROTTLE_ATTEMPTS`` while that variable is
     unset and the process has ``_THROTTLE_EXTRA_BUDGET`` left, with jitter so the workers do not all
-    come back at once. A raw.githubusercontent.com file that uses up its attempts is read with git
-    instead (:mod:`mbb_data_build.raw_git`), and so is every later one in this process. When git fails too,
+    come back at once. A raw.githubusercontent.com file is read with git instead
+    (:mod:`mbb_data_build.raw_git`) once its ``HOOPR_MBB_HTTP_ATTEMPTS`` are used up, throttled or not, and
+    after a few such files so is every later one in this process. When git fails too,
     when the attempts for any other URL are exhausted, and at once for any other status (a plain 403, 401,
     400), it raises :class:`RawFetchError`. A failed read is never reported as an absent one.
     """
     import requests
 
     if raw_git.refused(url):
-        return _read_with_git(url, "raw.githubusercontent.com refused an earlier file")
+        return _read_with_git(url, "raw.githubusercontent.com refused earlier files")
     headers: dict[str, str] = {}
     pat = os.environ.get("GITHUB_PAT") or os.environ.get("GH_TOKEN")
     if pat and url.startswith("https://api.github.com/"):
@@ -205,6 +207,7 @@ def _http_get_bytes(url: str) -> bytes | None:
         _sleep(delay + random.uniform(0.0, 0.5) * min(2.0**attempt, _BACKOFF_CAP) if throttled else delay)
     failure = f"{last} after {done} attempts"
     if has_git:
+        raw_git.note_refusal()
         return _read_with_git(url, failure)
     raise RawFetchError(f"{url}: {failure}")
 
