@@ -316,10 +316,14 @@ not a gap a rebuild can fill.
 ## Rescoring finished pbp seasons
 
 `.github/workflows/pbp_rescore.yml` (`workflow_dispatch`: `seasons`, `dry_run`, default true) reruns
-`mbb_model_03_wp_enrich.py` on published seasons: clock repair (NM-0527, a no-op from 2023) plus win
-probability, no rebuild from raw. Use it after pinning a sportsdataverse-py commit with a refit model or a
-clock fix. It publishes one season at a time and commits that season's parquet to `main`, so keep it clear
-of the daily build (same concurrency group).
+`mbb_model_03_wp_enrich.py --from-release` on published seasons, no rebuild from raw. Use it after pinning a
+sportsdataverse-py commit that changes win probability. It reads the plays, schedule and team box from the release, since a
+correction uploaded there may not be in the tree, and refuses a season where anything but `RESCORED_COLS` would change. It
+publishes one season at a time and commits that season's parquet to `main`, so keep it clear of the daily build (same
+concurrency group). There is no 2004 or 2005 play-by-play.
+
+`pregame_home_prob` is sportsdataverse-py's prior-blended projection, the number the game page prints. It reads last
+season's schedule and box scores from the release, so a failed read there leaves the season's play-by-play unpublished.
 
 ## Conventions
 

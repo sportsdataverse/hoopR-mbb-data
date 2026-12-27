@@ -1,8 +1,12 @@
 name: Rescore MBB pbp
 
-# Rewrites published play-by-play seasons from the parquet already in the tree: the clock repair and
-# win probability of python/mbb_data_build/wp_enrich.py, no rebuild from raw. Run it by hand after a
-# model refit or a clock fix in sportsdataverse-py has been pinned in pyproject.toml.
+# Scores published play-by-play seasons again with the win probability of python/mbb_data_build/wp_enrich.py,
+# no rebuild from raw. Run it by hand after a win probability change in sportsdataverse-py has been pinned in
+# pyproject.toml.
+#
+# It reads the plays, schedule and team box from the release, not the tree: a correction uploaded to the release
+# does not always reach the tree, and scoring the tree's copy would undo it. A season is refused when anything but
+# the win probability columns would change. The log has the SHA-256 of each file it replaces.
 #
 # One season at a time: publish parquet + rds + csv, then commit that season's parquet, so the tree and
 # the release never differ by more than the season in progress. A failed season is reported and skipped.
@@ -43,8 +47,6 @@ jobs:
           sparse-checkout: |
             python
             mbb/pbp
-            mbb/schedules
-            mbb/team_box
 
       - name: Set up uv
         uses: astral-sh/setup-uv@v8.1.0
@@ -68,7 +70,7 @@ jobs:
             echo "::group::$season"
             # the publish step leaves each season's csv (up to 1 GB) in its temp dir
             export TMPDIR="$RUNNER_TEMP/pbp_$season"; mkdir -p "$TMPDIR"
-            args=(-s "$season" -e "$season" --base ../mbb)
+            args=(-s "$season" -e "$season" --base ../mbb --from-release)
             [ "$DRY_RUN" = "true" ] && args+=(--dry-run)
             if ! uv run --no-sync --directory python python -m mbb_model_03_wp_enrich "${args[@]}"; then
               echo "::error ::season $season failed: a check refused it, or its upload stopped part way (run it again)"
@@ -81,7 +83,7 @@ jobs:
                 pushed=""
                 for attempt in 1 2 3; do
                   git push -q origin HEAD:main && { pushed=1; break; }
-                  git fetch -q origin main && git rebase -q --merge origin/main || { git rebase --abort || true; break; }
+                  git fetch -q origin main && git rebase -q --merge --autostash origin/main || { git rebase --abort || true; break; }
                 done
                 [ -n "$pushed" ] || { echo "::error ::season $season is published but its commit did not reach main"; failed="$failed $season"; }
               fi
