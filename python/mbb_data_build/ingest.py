@@ -13,15 +13,20 @@ builds don't re-fetch the same payloads; the season schedule is fetched fresh
 every call (its ``game_json``/status flags change daily); directory listings
 use the GitHub contents API (PAT-aware via ``GITHUB_PAT``/``GH_TOKEN``),
 mirroring the R scripts' ``list_*_ids`` -- including their 1000-entries-per-
-directory API cap (no pagination).
+directory API cap (no pagination). After repeated raw-host 503s, a daily
+read of an MBB game or roster can use the same file from the Contents API.
+This requires a token and the default retry policy. An explicit
+HOOPR_MBB_HTTP_ATTEMPTS also opts out of the fallback.
 """
 
 from __future__ import annotations
 
 import io
 import json
+import logging
 import os
 import random
+import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
@@ -98,6 +103,16 @@ _THROTTLE_EXTRA_BUDGET = 200
 _throttle_lock = threading.Lock()
 _throttle_extra_used = 0
 
+# On 2026-12-27 the raw host exhausted retries on 164 of 2,757 games. A full
+# outage should fail the job without spending the whole API quota. The daily
+# build starts a fresh process per dataset and shares cached successes on disk.
+_CONTENTS_LIMIT = 200
+_contents_remaining = _CONTENTS_LIMIT
+_RAW_MAIN = "https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/"
+_GAME_OR_ROSTER = re.compile(
+    r"mbb/(?:json/final|game_rosters/json|team_rosters/json/[0-9]{4})/[0-9]+[.]json"
+)
+
 
 def _take_throttle_extra() -> bool:
     """Spend one extra throttled attempt from the process budget; False when it is used up."""
@@ -142,6 +157,79 @@ def _is_rate_limited(resp) -> bool:
     return bool(h.get("Retry-After")) or h.get("X-RateLimit-Remaining") == "0" or "rate limit" in resp.text[:300].lower()
 
 
+def _checked_body(resp) -> bytes:
+    import requests
+
+    body = resp.content
+    want = resp.headers.get("Content-Length")
+    # Content-Length counts the ENCODED bytes, and ``resp.content`` is decoded: compare the two
+    # only for an identity body, or every gzip-encoded 200 would read as truncated
+    encoding = resp.headers.get("Content-Encoding", "identity").strip().lower()
+    identity = encoding in ("", "identity")
+    if (
+        resp.status_code == 200
+        and identity
+        and want
+        and want.isdigit()
+        and len(body) != int(want)
+    ):
+        raise requests.exceptions.ChunkedEncodingError(f"truncated body: {len(body)} of {want} bytes")
+    return body
+
+
+def _matches_file(data: object, path: str) -> bool:
+    """Game summaries can carry two IDs. Roster sidecars have only the header or team."""
+    if not isinstance(data, dict):
+        return False
+    team = path.startswith("mbb/team_rosters/")
+    record = data.get("team" if team else "header")
+    ids = [record.get("id")] if isinstance(record, dict) else []
+    if not team:
+        ids.append(data.get("gameId"))
+    return {str(value) for value in ids if value is not None} == {Path(path).stem}
+
+
+def _recover_game_or_roster(url: str, token: str) -> bytes | None:
+    """One authenticated read of the exact file. Never turn an outage into a missing record."""
+    import requests
+
+    if not url.startswith(_RAW_MAIN):
+        return None
+    path = url.removeprefix(_RAW_MAIN)
+    if not _GAME_OR_ROSTER.fullmatch(path):
+        return None
+
+    global _contents_remaining
+    with _throttle_lock:
+        if not _contents_remaining:
+            return None
+        _contents_remaining -= 1
+    try:
+        response = requests.get(
+            f"{_RAW_REPO_API}/{path}?ref=main",
+            headers={"Accept": "application/vnd.github.raw+json", "Authorization": f"token {token}"},
+            allow_redirects=False,
+            timeout=60,
+        )
+        if response.status_code != 200:
+            if response.status_code in (401, 403, 429):
+                with _throttle_lock:
+                    _contents_remaining = 0
+            raise RawFetchError(f"{url}: raw HTTP 503, Contents API HTTP {response.status_code}")
+        # A normal JSON response from this endpoint is file metadata. Never cache it as a game.
+        media = response.headers.get("Content-Type", "").partition(";")[0].strip().lower()
+        if media != "application/vnd.github.raw+json":
+            raise RawFetchError(f"{url}: raw HTTP 503, unexpected Contents API media type")
+        body = _checked_body(response)
+        data = json.loads(body)
+    except (requests.RequestException, ValueError) as e:
+        raise RawFetchError(f"{url}: raw HTTP 503, failed Contents API read: {type(e).__name__}") from e
+    if not _matches_file(data, path):
+        raise RawFetchError(f"{url}: raw HTTP 503, missing or mismatched identity on Contents API")
+    logging.getLogger(__name__).info("Recovered %s from the Contents API after raw HTTP 503", path)
+    return body
+
+
 def _http_get_bytes(url: str) -> bytes | None:
     """GET ``url`` -> bytes; ``None`` only for a 404 (the file is absent).
 
@@ -150,7 +238,8 @@ def _http_get_bytes(url: str) -> bytes | None:
     a throttled read (429, rate-limit 403) gets up to ``_THROTTLE_ATTEMPTS`` while that variable is
     unset and the process has ``_THROTTLE_EXTRA_BUDGET`` left, with jitter so the workers do not all
     come back at once. Once they are exhausted, and at once for any other status (a plain 403, 401,
-    400), it raises :class:`RawFetchError`. A failed read is never reported as an absent one.
+    400), it raises :class:`RawFetchError`. Only a persistent 503 on a game or roster
+    can use the Contents API recovery described above. A failed read is never reported as absent.
     """
     import requests
 
@@ -166,20 +255,7 @@ def _http_get_bytes(url: str) -> bytes | None:
         throttled = False
         try:
             resp = requests.get(url, headers=headers, timeout=60)
-            body = resp.content
-            want = resp.headers.get("Content-Length")
-            # Content-Length counts the ENCODED bytes, and ``resp.content`` is decoded: compare the two
-            # only for an identity body, or every gzip-encoded 200 would read as truncated
-            encoding = resp.headers.get("Content-Encoding", "identity").strip().lower()
-            identity = encoding in ("", "identity")
-            if (
-                resp.status_code == 200
-                and identity
-                and want
-                and want.isdigit()
-                and len(body) != int(want)
-            ):
-                raise requests.exceptions.ChunkedEncodingError(f"truncated body: {len(body)} of {want} bytes")
+            body = _checked_body(resp)
         except requests.RequestException as e:
             last = f"{type(e).__name__}: {e}"
         else:
@@ -197,6 +273,10 @@ def _http_get_bytes(url: str) -> bytes | None:
             break
         delay = _retry_delay(resp, attempt)
         _sleep(delay + random.uniform(0.0, 0.5) * min(2.0**attempt, _BACKOFF_CAP) if throttled else delay)
+    if last == "HTTP 503" and pat and "HOOPR_MBB_HTTP_ATTEMPTS" not in os.environ:
+        recovered = _recover_game_or_roster(url, pat)
+        if recovered is not None:
+            return recovered
     raise RawFetchError(f"{url}: {last} after {done} attempts")
 
 

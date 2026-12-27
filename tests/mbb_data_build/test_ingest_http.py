@@ -1,5 +1,9 @@
 """``_http_get_bytes``: 404 is absent; transient failures retry with a capped backoff; the rest raise."""
 
+import gzip
+import json
+from pathlib import Path
+
 import pytest
 import requests
 from mbb_data_build import ingest
@@ -152,3 +156,100 @@ def test_an_http_payload_that_is_not_utf8_raises_and_is_not_cached(monkeypatch, 
     with pytest.raises(UnicodeDecodeError):
         ingest.read_final(1, raw_root="https://example.invalid")
     assert not list((tmp_path / "cache").rglob("*.json"))
+
+
+_RAW_MEDIA = "application/vnd.github.raw+json"
+_FIXTURES = Path(__file__).parents[1] / "fixtures"
+_GAME = gzip.decompress((_FIXTURES / "pbp_r_oracle/raw/401721337.json.gz").read_bytes())
+_TEAM = (_FIXTURES / "season_rosters/raw/mbb/team_rosters/json/2025/150.json").read_bytes()
+
+
+@pytest.fixture
+def outage(net, monkeypatch, tmp_path):
+    calls, _, script = net
+    monkeypatch.setenv("GITHUB_PAT", "test-only")
+    monkeypatch.setenv("HOOPR_MBB_CACHE", str(tmp_path))
+    monkeypatch.setattr(ingest, "_contents_remaining", 1)
+    script.extend([Resp(503)] * 5)
+    return calls, script
+
+
+@pytest.mark.parametrize(
+    ("subdir", "entity", "body"),
+    [("json/final", 401721337, _GAME), ("team_rosters/json/2025", 150, _TEAM)],
+    ids=["game", "team-roster"],
+)
+def test_persistent_raw_503_recovers_and_caches_exact_bytes(
+    outage, monkeypatch, tmp_path, subdir, entity, body
+):
+    calls, script = outage
+    sent = []
+    get = requests.get
+
+    def record(url, **kwargs):
+        sent.append(kwargs)
+        return get(url, **kwargs)
+
+    monkeypatch.setattr(requests, "get", record)
+    script.append(Resp(200, body, {"Content-Type": _RAW_MEDIA + "; charset=utf-8"}))
+    path = f"mbb/{subdir}/{entity}.json"
+    for _ in range(2):
+        assert ingest.read_final(entity, subdir=subdir, raw_root=ingest._RAW_MAIN) == json.loads(body)
+    assert (tmp_path / path).read_bytes() == body
+    assert calls == [ingest._RAW_MAIN + path] * 5 + [f"{ingest._RAW_REPO_API}/{path}?ref=main"]
+    assert all(not call["headers"] for call in sent[:-1])
+    assert sent[-1]["allow_redirects"] is False
+    assert sent[-1]["headers"] == {"Accept": _RAW_MEDIA, "Authorization": "token test-only"}
+    assert ingest._contents_remaining == 0
+
+
+@pytest.mark.parametrize("failed", [
+    Resp(404), Resp(503), Resp(302), requests.Timeout(),
+    Resp(200, _GAME, {"Content-Type": "application/json"}),
+    Resp(200, _GAME, {"Content-Type": _RAW_MEDIA, "Content-Length": "999999"}),
+    Resp(200, _GAME[:-1], {"Content-Type": _RAW_MEDIA}),
+    Resp(200, _TEAM, {"Content-Type": _RAW_MEDIA}),
+    Resp(200, _GAME.replace(b"401721337", b"401721338", 1), {"Content-Type": _RAW_MEDIA}),
+])
+def test_contents_failure_is_not_a_404_or_a_cached_game(outage, tmp_path, failed):
+    calls, script = outage
+    script.append(failed)
+    with pytest.raises(ingest.RawFetchError, match="503"):
+        ingest.read_final(401721337, raw_root=ingest._RAW_MAIN)
+    assert len(calls) == 6
+    assert not list(tmp_path.rglob("*.json"))
+
+
+@pytest.mark.parametrize("stop", [401, 403, 429])
+def test_refusal_closes_the_contents_budget(outage, monkeypatch, stop):
+    calls, script = outage
+    monkeypatch.setattr(ingest, "_contents_remaining", 2)
+    script.extend([Resp(stop)] + [Resp(503)] * 5)
+    for _ in range(2):
+        with pytest.raises(ingest.RawFetchError, match="503"):
+            ingest.read_final(401721337, subdir="game_rosters/json", raw_root=ingest._RAW_MAIN)
+    assert len(calls) == 11
+    assert ingest._contents_remaining == 0
+
+
+@pytest.mark.parametrize("case", ["override", "foreign", "path", "anonymous", "budget", "other"])
+def test_no_unintended_contents_requests(outage, monkeypatch, case):
+    calls, script = outage
+    root = ingest._RAW_MAIN
+    subdir = "json/final"
+    if case == "override":
+        monkeypatch.setenv("HOOPR_MBB_HTTP_ATTEMPTS", "5")
+    elif case == "foreign":
+        root = root.replace("/main/", "/other/")
+    elif case == "path":
+        subdir = "json/final/../other"
+    elif case == "anonymous":
+        for var in ("GH_TOKEN", "GITHUB_PAT"):
+            monkeypatch.delenv(var, raising=False)
+    elif case == "budget":
+        monkeypatch.setattr(ingest, "_contents_remaining", 0)
+    else:
+        script[-1] = Resp(502)
+    with pytest.raises(ingest.RawFetchError, match="after 5 attempts"):
+        ingest.read_final(401721337, subdir=subdir, raw_root=root)
+    assert len(calls) == 5
