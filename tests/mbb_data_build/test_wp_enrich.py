@@ -274,3 +274,31 @@ def test_from_release_fails_a_season_that_was_never_published(tmp_path, monkeypa
             2025, base=tmp_path, compile=_compile, from_release=True
         )
     assert calls == []
+
+
+def test_from_release_keeps_the_parquet_it_replaces(tmp_path, monkeypatch):
+    _stub_gh(monkeypatch)
+    _published(monkeypatch, _release())
+    monkeypatch.setenv(wp_enrich.KEEP_ENV, str(tmp_path / "replaced"))
+    assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=_compile, from_release=True)
+    kept = list((tmp_path / "replaced").iterdir())
+    assert [f.name for f in kept] == ["play_by_play_2025.parquet"]  # not the schedule or the box
+    assert pl.read_parquet(kept[0]).equals(_release()["pbp"])
+
+
+def test_a_csv_over_the_asset_limit_goes_up_gzipped_and_the_parquet_last(tmp_path, monkeypatch):
+    # 2026's plain csv is 2.6 GB and GitHub refuses an asset of 2 GiB, so a rescore stopped half way.
+    _write_tree(tmp_path)
+    calls = _stub_gh(monkeypatch)
+    monkeypatch.setattr(publish, "ASSET_LIMIT", 10)
+    assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=_compile)
+    sent = [Path(c[3]) for c in calls if c[:2] == ["release", "upload"]]
+    sent = [f for f in sent if not f.name.startswith(SIDECARS)]
+    assert sorted(f.name for f in sent) == [
+        "play_by_play_2025.csv.gz",
+        "play_by_play_2025.parquet",
+        "play_by_play_2025.rds",
+    ]
+    assert sent[-1].suffix == ".parquet"
+    gz = next(f for f in sent if f.suffix == ".gz")
+    assert pl.read_csv(gz).to_dicts() == pl.read_parquet(sent[-1]).to_dicts()

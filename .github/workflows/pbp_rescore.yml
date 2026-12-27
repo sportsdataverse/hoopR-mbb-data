@@ -6,7 +6,8 @@ name: Rescore MBB pbp
 #
 # It reads the plays, schedule and team box from the release, not the tree: a correction uploaded to the release
 # does not always reach the tree, and scoring the tree's copy would undo it. A season is refused when anything but
-# the win probability columns would change. The log has the SHA-256 of each file it replaces.
+# the win probability columns would change. The replaced parquets are kept as the run's "replaced" artifact. If an
+# upload breaks off and leaves a season without its parquet, upload that copy again, then run the season again.
 #
 # One season at a time: publish parquet + rds + csv, then commit that season's parquet, so the tree and
 # the release never differ by more than the season in progress. A failed season is reported and skipped.
@@ -59,6 +60,7 @@ jobs:
       - name: Rescore, publish and commit
         env:
           GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+          WP_KEEP_REPLACED: ${{ runner.temp }}/replaced
         run: |
           git config user.name "Github Action"
           git config user.email "action@github.com"
@@ -75,7 +77,7 @@ jobs:
             if ! uv run --no-sync --directory python python -m mbb_model_03_wp_enrich "${args[@]}"; then
               echo "::error ::season $season failed: a check refused it, or its upload stopped part way (run it again)"
               failed="$failed $season"
-              git checkout -q -- "mbb/pbp/parquet/play_by_play_${season}.parquet"
+              git checkout -q -- "mbb/pbp/parquet/play_by_play_${season}.parquet" || true  # none for a season never built
             elif [ "$DRY_RUN" != "true" ]; then
               git add "mbb/pbp/parquet/play_by_play_${season}.parquet"
               if ! git diff --cached --quiet; then
@@ -93,3 +95,13 @@ jobs:
             echo "::endgroup::"
           done
           [ -z "$failed" ] || { echo "::error ::failed seasons:$failed"; exit 1; }
+
+      - name: Keep the replaced files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: replaced
+          path: ${{ runner.temp }}/replaced
+          if-no-files-found: ignore
+          compression-level: 0
+          retention-days: 30

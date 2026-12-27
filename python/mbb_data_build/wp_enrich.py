@@ -42,6 +42,8 @@ release that looks fresh.
 from __future__ import annotations
 
 import hashlib
+import os
+import shutil
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -58,6 +60,9 @@ WP_COLS = publish.WP_COLS
 
 # What a rescore of a published season may change (``--from-release``).
 RESCORED_COLS = (*WP_COLS, "wp_pace_prior")
+
+# Folder that gets a copy of each published play-by-play parquet a rescore reads.
+KEEP_ENV = "WP_KEEP_REPLACED"
 
 # The identity of a play in the published pbp. A compile that drops one event and
 # duplicates another keeps the row count, the schema and the dtypes -- every check
@@ -82,8 +87,13 @@ def _release_frame(dataset: str, season: int) -> pl.DataFrame:
             raise FileNotFoundError(f"{spec.tag} has no {name}")
         with open(got, "rb") as fh:
             sha = hashlib.file_digest(fh, "sha256").hexdigest()
-        # The published file is about to be replaced: its hash says what to put back.
         log.info("wp %s: read %s from the release (sha256 %s)", season, name, sha)
+        keep = os.environ.get(KEEP_ENV)
+        if keep and dataset == "pbp":
+            # About to be replaced. gh deletes the old asset before it uploads the new one, so an
+            # upload that breaks off leaves none: put this copy back, then run the season again.
+            Path(keep).mkdir(parents=True, exist_ok=True)
+            shutil.copy2(got, Path(keep) / name)
         return pl.read_parquet(got)
 
 
