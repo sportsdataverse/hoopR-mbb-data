@@ -125,6 +125,8 @@ jobs:
           # gh CLI (python publish) needs cross-repo write to sportsdataverse-data;
           # the default github.token only reaches this repo. R uses GITHUB_PAT above.
           GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+          # Isolate 503 recovery from the cross-repo publication and listing quota.
+          HOOPR_MBB_RECOVERY_TOKEN: ${{ github.token }}
           SPORTSDATAVERSE.UPLOAD.QUIET: FALSE
           SPORTSDATAVERSE.UPLOAD.MAX_TIMES: 20
           # SDV_PBP_EVENT_ORDER: the ESPN pbp event order (python/mbb_data_build/reshapers.py) is ON unless

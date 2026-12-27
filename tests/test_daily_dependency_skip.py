@@ -12,6 +12,7 @@ the script) under bash with ``uv`` stubbed.
 from __future__ import annotations
 
 import re
+import shlex
 import shutil
 import subprocess
 from pathlib import Path
@@ -159,7 +160,7 @@ def _run_derived(
         _cut(sh, "declare -A DERIVED_FIRST_SEASON=("),
         _cut(sh, "PY_DERIVED=("),
         f"i={i}; RAW_ROOT=raw; LANG_MODE={mode}; SEASON_RC=0; declare -A DS_FAILED=(); declare -A DS_EMPTY=(); {state}",
-        f"STALE_HISTORY={stale or tmp_path / 'stale_unused'}",
+        f"STALE_HISTORY={shlex.quote(str(stale or tmp_path / 'stale_unused'))}",
         f'uv() {{ echo "$*" >> "$ARGS"; return {rc}; }}',
         _cut(sh, "run_py_derived() {"),
         'for ds in "${PY_DERIVED[@]}"; do run_py_derived "$ds"; done',
@@ -222,7 +223,7 @@ def test_a_rejected_push_stops_the_later_rolling_windows(tmp_path, mode, rc, mar
     ]
     mark = _cut(sh, 'if [ -s "/tmp/_push_rc_$i" ] && [ "$LANG_MODE" != "derived" ]; then')
     script = "\n".join([
-        f"set -u; i=2026; LANG_MODE={mode}; STALE_HISTORY={stale}",
+        f"set -u; i=2026; LANG_MODE={mode}; STALE_HISTORY={shlex.quote(str(stale))}",
         f"sdv_commit_push() {{ return {rc}; }}",
         f"{push}\n{mark}".replace("/tmp/_push_rc_", f"{tmp_path}/push_rc_"),
     ])  # fmt: skip

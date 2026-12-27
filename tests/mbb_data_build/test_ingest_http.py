@@ -161,13 +161,16 @@ def test_an_http_payload_that_is_not_utf8_raises_and_is_not_cached(monkeypatch, 
 _RAW_MEDIA = "application/vnd.github.raw+json"
 _FIXTURES = Path(__file__).parents[1] / "fixtures"
 _GAME = gzip.decompress((_FIXTURES / "pbp_r_oracle/raw/401721337.json.gz").read_bytes())
+# Full Dec 27 failed sidecar from hoopR-mbb-raw eb1b4641, mbb/game_rosters/json/401920201.json.
+_SIDE = gzip.decompress((_FIXTURES / "game_roster_401920201.json.gz").read_bytes())
 _TEAM = (_FIXTURES / "season_rosters/raw/mbb/team_rosters/json/2025/150.json").read_bytes()
 
 
 @pytest.fixture
 def outage(net, monkeypatch, tmp_path):
     calls, _, script = net
-    monkeypatch.setenv("GITHUB_PAT", "test-only")
+    monkeypatch.setenv("GITHUB_PAT", "release-only")
+    monkeypatch.setenv("HOOPR_MBB_RECOVERY_TOKEN", "test-only")
     monkeypatch.setenv("HOOPR_MBB_CACHE", str(tmp_path))
     monkeypatch.setattr(ingest, "_contents_remaining", 1)
     script.extend([Resp(503)] * 5)
@@ -176,8 +179,12 @@ def outage(net, monkeypatch, tmp_path):
 
 @pytest.mark.parametrize(
     ("subdir", "entity", "body"),
-    [("json/final", 401721337, _GAME), ("team_rosters/json/2025", 150, _TEAM)],
-    ids=["game", "team-roster"],
+    [
+        ("json/final", 401721337, _GAME),
+        ("team_rosters/json/2025", 150, _TEAM),
+        ("game_rosters/json", 401920201, _SIDE),
+    ],
+    ids=["game", "team-roster", "game-roster"],
 )
 def test_persistent_raw_503_recovers_and_caches_exact_bytes(
     outage, monkeypatch, tmp_path, subdir, entity, body
@@ -244,8 +251,8 @@ def test_no_unintended_contents_requests(outage, monkeypatch, case):
     elif case == "path":
         subdir = "json/final/../other"
     elif case == "anonymous":
-        for var in ("GH_TOKEN", "GITHUB_PAT"):
-            monkeypatch.delenv(var, raising=False)
+        # Never borrow the publication credential, even if present.
+        monkeypatch.delenv("HOOPR_MBB_RECOVERY_TOKEN", raising=False)
     elif case == "budget":
         monkeypatch.setattr(ingest, "_contents_remaining", 0)
     else:
@@ -253,3 +260,11 @@ def test_no_unintended_contents_requests(outage, monkeypatch, case):
     with pytest.raises(ingest.RawFetchError, match="after 5 attempts"):
         ingest.read_final(401721337, subdir=subdir, raw_root=root)
     assert len(calls) == 5
+
+def test_low_contents_budget_keeps_the_success_and_stops_future_calls(outage, monkeypatch):
+    calls, script = outage
+    monkeypatch.setattr(ingest, "_contents_remaining", 3)
+    script.append(Resp(200, _GAME, {"Content-Type": _RAW_MEDIA, "X-RateLimit-Remaining": "200"}))
+    assert ingest.read_final(401721337, raw_root=ingest._RAW_MAIN) == json.loads(_GAME)
+    assert len(calls) == 6
+    assert ingest._contents_remaining == 0

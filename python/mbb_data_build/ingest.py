@@ -15,7 +15,9 @@ use the GitHub contents API (PAT-aware via ``GITHUB_PAT``/``GH_TOKEN``),
 mirroring the R scripts' ``list_*_ids`` -- including their 1000-entries-per-
 directory API cap (no pagination). After repeated raw-host 503s, a daily
 read of an MBB game or roster can use the same file from the Contents API.
-This requires a token and the default retry policy. An explicit
+This requires HOOPR_MBB_RECOVERY_TOKEN (the workflow's job token, distinct
+from the PAT used for directory listings and publishing) and the default
+retry policy. An explicit
 HOOPR_MBB_HTTP_ATTEMPTS also opts out of the fallback.
 """
 
@@ -107,6 +109,7 @@ _throttle_extra_used = 0
 # outage should fail the job without spending the whole API quota. The daily
 # build starts a fresh process per dataset and shares cached successes on disk.
 _CONTENTS_LIMIT = 200
+_CONTENTS_RESERVE = 200
 _contents_remaining = _CONTENTS_LIMIT
 _RAW_MAIN = "https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/"
 _GAME_OR_ROSTER = re.compile(
@@ -211,10 +214,14 @@ def _recover_game_or_roster(url: str, token: str) -> bytes | None:
             allow_redirects=False,
             timeout=60,
         )
+        remaining = response.headers.get("X-RateLimit-Remaining", "")
+        if response.status_code in (401, 403, 429) or (
+            remaining.isdigit() and int(remaining) <= _CONTENTS_RESERVE
+        ):
+            # Keep capacity for other jobs sharing the repository token.
+            with _throttle_lock:
+                _contents_remaining = 0
         if response.status_code != 200:
-            if response.status_code in (401, 403, 429):
-                with _throttle_lock:
-                    _contents_remaining = 0
             raise RawFetchError(f"{url}: raw HTTP 503, Contents API HTTP {response.status_code}")
         # A normal JSON response from this endpoint is file metadata. Never cache it as a game.
         media = response.headers.get("Content-Type", "").partition(";")[0].strip().lower()
@@ -273,8 +280,9 @@ def _http_get_bytes(url: str) -> bytes | None:
             break
         delay = _retry_delay(resp, attempt)
         _sleep(delay + random.uniform(0.0, 0.5) * min(2.0**attempt, _BACKOFF_CAP) if throttled else delay)
-    if last == "HTTP 503" and pat and "HOOPR_MBB_HTTP_ATTEMPTS" not in os.environ:
-        recovered = _recover_game_or_roster(url, pat)
+    recovery_token = os.environ.get("HOOPR_MBB_RECOVERY_TOKEN")
+    if last == "HTTP 503" and recovery_token and "HOOPR_MBB_HTTP_ATTEMPTS" not in os.environ:
+        recovered = _recover_game_or_roster(url, recovery_token)
         if recovered is not None:
             return recovered
     raise RawFetchError(f"{url}: {last} after {done} attempts")
