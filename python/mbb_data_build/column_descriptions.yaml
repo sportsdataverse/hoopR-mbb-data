@@ -69,3 +69,10 @@ pbp.away_score: "Away team's score after this play (score_source says where it c
 pbp.score_source: "Where this game's home_score and away_score come from: 'rebuilt' (added up by sportsdataverse from the scoring plays, and equal to the official final) or 'espn' (ESPN's own running score, kept as it is, falling values included). Seasons built with a newer sportsdataverse-py also carry 'patched' (scoring plays are missing from the feed: the same sum plus the missing points, placed where ESPN's scores show them, so it never falls). One value per game."
 
 player_season_stats.stat_source: "Where this value comes from: 'espn' (ESPN's own season line) or 'player_box' (counted from the season's box scores: double-doubles and triple-doubles where ESPN's count is too low, and stats or players ESPN leaves out)."
+
+# ESPN's box score flags, passed through as sent. Checked against the published files of every season on 2026-12-26.
+player_box.did_not_play: "True when ESPN lists the player and they did not play; such a row has no minutes. To find who played, also check `minutes`: 700 to 1,400 rows in most seasons are false with no minutes."
+player_box.active: "From 2026, true for the players ESPN has on the floor when the game ended, normally five a team; a player who finished on the bench is false. It does not mean active for the game. Not usable before 2026: only part of the games are marked before 2014, 2014 to 2024 are false on every row, and 2025 is almost all null."
+game_rosters.did_not_play: "True when ESPN lists the player and they did not play. Some rows are false for a player with no minutes; `player_box.minutes` settles it. Not usable in 2002 to 2004, when it is true on nearly every row; in later seasons it is also true for many players in games ESPN has no box score for."
+game_rosters.active: "From 2026, true for the players ESPN has on the floor when the game ended, normally five a team; a player who finished on the bench is false. It does not mean active for the game. Not usable before 2026: see `player_box`."
+game_rosters.reason: "Empty in every season: ESPN gives no reason in men's college games."

@@ -103,6 +103,24 @@ do. Full-frame parity-tested against the committed R oracle parquets. See
 real `espn_mens_college_basketball_*` strings (NOT `espn_mbb_*`). Any ESPN parsing
 change belongs upstream in `sportsdataverse.mbb`, not here.
 
+### Comparing R and Python output (`ops/output_parity.sh`)
+
+`bash ops/output_parity.sh -d <team_box|player_box|pbp> -s <season>` builds one season with both languages in temporary
+folders and compares the values. Run it before merging a change to either side's box score or play-by-play code;
+`tests/test_r_python_parity.py` only checks that both declare the same datasets. It never publishes and isn't in CI.
+
+- **Needs:** R with hoopR and sportsdataversedata, and `SDV_PY_DIR` at a sportsdataverse-py checkout of the commit
+  `uv.lock` pins (the comparison tool is not in its wheel).
+- **Time:** TODO
+- **Exit 1** means the two differ, not which one is right: decide that, then fix the other. Exit 2 means the check
+  could not run. `PARITY_KEEP=<folder>` keeps both files.
+- **An R stage publishes when it runs directly**, with no dry-run option.
+  To look at one stage's output, copy `R/` and `ops/` to an empty folder and run it from there behind the wrapper, which
+  replaces the publisher first and stops if it can't:
+  `mkdir mbb; SDV_PARITY_STAGE=R/<stage>.R Rscript ops/_r_no_publish.R -s <yr> -e <yr>`.
+  Before 02 or 03, run 01 there: it writes the schedule they read.
+TODO
+
 ## Repo Layout
 
 ```
