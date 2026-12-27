@@ -132,7 +132,22 @@ def test_each_dataset_runs_its_r_chain_behind_the_wrapper(tmp_path, dataset, sta
     # Each side is compared with the other, through its keyed copy.
     compare = commands.splitlines()[-1]
     assert re.search(r"--r-parquet \S+/r_keyed.parquet --py-parquet \S+/py_keyed.parquet ", compare)
-    assert sorted(p.suffix for p in (tmp_path / "keep").iterdir()) == [".json", ".parquet", ".parquet"]
+    assert sorted(p.suffix for p in (tmp_path / "keep").iterdir()) == [
+        ".json",
+        ".parquet",
+        ".parquet",
+    ]
+
+
+@needs_bash
+def test_builds_that_could_not_be_kept_are_not_reported_as_agreement(tmp_path):
+    keep = tmp_path / "keep"
+    keep.mkdir()
+    (keep / "py_player_box_2026.parquet").symlink_to(tmp_path / "gone" / "x.parquet")
+    r, _ = _run(tmp_path, "player_box")
+    assert r.returncode == 2, r.stdout + r.stderr
+    assert "could not copy the two builds" in r.stderr
+    assert "agree" not in r.stdout
 
 
 @needs_bash
@@ -141,7 +156,9 @@ def test_a_reported_difference_exits_1_and_a_crash_exits_2(tmp_path):
     (tmp_path / "b").mkdir()
     (tmp_path / "c").mkdir()
     (tmp_path / "d").mkdir()
-    found, _ = _run(tmp_path / "a", "player_box", compare='[{"severity": "error", "message": "points"}]')
+    found, _ = _run(
+        tmp_path / "a", "player_box", compare='[{"severity": "error", "message": "points"}]'
+    )
     assert found.returncode == 1, found.stdout + found.stderr
     assert "ERROR points" in found.stdout and "R and Python disagree" in found.stdout
     crashed, _ = _run(tmp_path / "b", "player_box", compare="")
@@ -167,7 +184,12 @@ def test_a_row_with_no_athlete_id_on_one_side_only_is_a_difference(tmp_path):
 @needs_bash
 @pytest.mark.parametrize(
     "broken",
-    [{"PY_FAILS": "1"}, {"PY_WRITES_NOTHING": "1"}, {"R_FAILS": "01_pbp"}, {"R_FAILS": "03_player_box"}],
+    [
+        {"PY_FAILS": "1"},
+        {"PY_WRITES_NOTHING": "1"},
+        {"R_FAILS": "01_pbp"},
+        {"R_FAILS": "03_player_box"},
+    ],
     ids=lambda b: "-".join(b) + "-" + "".join(b.values()),
 )
 def test_a_build_that_fails_or_writes_nothing_exits_2(tmp_path, broken):
@@ -198,7 +220,9 @@ def test_rows_with_no_athlete_id_are_compared_apart(tmp_path, capsys):
     assert mod.main([str(GAME), str(GAME), *out, *PLAYER_KEYS]) == 0
     assert "R 2, Python 2" in capsys.readouterr().out
     renamed = tmp_path / "renamed.parquet"
-    name = pl.when(pl.col("athlete_id").is_null()).then(pl.lit("x")).otherwise("athlete_display_name")
+    name = (
+        pl.when(pl.col("athlete_id").is_null()).then(pl.lit("x")).otherwise("athlete_display_name")
+    )
     df.with_columns(name.alias("athlete_display_name")).write_parquet(renamed)
     assert mod.main([str(GAME), str(renamed), *out, *PLAYER_KEYS]) == mod.DIFFERENT
     assert mod.main([str(GAME), str(GAME), *out, *PLAYER_KEYS]) == 0
@@ -206,6 +230,30 @@ def test_rows_with_no_athlete_id_are_compared_apart(tmp_path, capsys):
     assert keyed.height == df.height - 2
     assert keyed.select(PLAYER_KEYS).null_count().sum_horizontal().item() == 0
     assert keyed.select(PLAYER_KEYS).is_unique().all()
+
+
+@needs_bash
+def test_a_game_only_one_side_has_is_named(tmp_path):
+    # the comparison only counts its rows, so the report has to say which game to look at
+    empty = tmp_path / "empty.parquet"
+    pl.read_parquet(GAME).clear().write_parquet(empty)
+    (tmp_path / "a").mkdir()
+    lost = '[{"severity": "error", "message": "26 rows only in Python"}]'
+    r, _ = _run(tmp_path / "a", "player_box", r_rows=empty, compare=lost)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert "R has no rows for 1 game(s): 401823389" in r.stdout
+    assert "Python has no rows" not in r.stdout
+
+
+def test_the_games_named_are_the_ones_missing_whole():
+    mod = _ops_module("_keyed_rows")
+    df = pl.read_parquet(GAME)
+    # half a game is not a missing game, and an id read as text is still the same game
+    assert mod.missing_games(df.head(3), df.with_columns(pl.col("game_id").cast(pl.Utf8))) == []
+    many = pl.DataFrame({"game_id": range(mod.NAMED + 5)})
+    [line] = mod.missing_games(many, many.clear())
+    assert line.startswith("Python has no rows for 25 game(s): 0, 1, ")
+    assert line.endswith(", 19 and 5 more")
 
 
 def _column_finding(**locator):
@@ -232,7 +280,9 @@ def test_the_known_list_is_read_for_the_dataset_compared(tmp_path):
     findings, known = tmp_path / "f.json", tmp_path / "k.json"
     findings.write_text(json.dumps([_column_finding(r_only=["play_id"])]), encoding="utf-8")
     none = {"r_only": [], "python_only": [], "columns": []}
-    known.write_text(json.dumps({"pbp": {**none, "r_only": ["play_id"]}, "team_box": none}), encoding="utf-8")
+    known.write_text(
+        json.dumps({"pbp": {**none, "r_only": ["play_id"]}, "team_box": none}), encoding="utf-8"
+    )
     assert mod.main([str(findings), str(known), "pbp", "0"]) == mod.AGREE
     assert mod.main([str(findings), str(known), "team_box", "0"]) == mod.DIFFER
     assert mod.main([str(findings), str(known), "pbp", "1"]) == mod.BROKEN
@@ -254,7 +304,9 @@ def test_the_wrapper_replaces_the_publisher_before_it_sources_the_stage():
 
 def test_the_stages_have_no_publisher_the_wrapper_does_not_replace():
     # The wrapper replaces sportsdataverse_save alone, so a stage must not reach a release another way.
-    other = re.compile(r"sportsdataverse_upload|gh_cli_|pb_upload|pb_new_release|\bsystem2?\(|processx::")
+    other = re.compile(
+        r"sportsdataverse_upload|gh_cli_|pb_upload|pb_new_release|\bsystem2?\(|processx::"
+    )
     stages = sorted((REPO / "R").glob("espn_mbb_0[123]_*_creation.R"))
     assert len(stages) == 3
     for script in [*stages, REPO / "R" / "manifest_upload_helper.R"]:
