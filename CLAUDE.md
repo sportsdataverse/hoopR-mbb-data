@@ -118,7 +118,8 @@ folders and compares the values. Run it before merging a change to either side's
 - **Whole games missing on the R side:** the R stages drop a game they could not fetch without saying so
   (`tryCatch(..., error = function(e) NULL)`), so a failed download reads as a difference. Over 2,757 games expect a few
   (9 on 2026-12-27). The report names them: build those alone with `hoopR:::helper_espn_mbb_pbp(<raw json url>)` (or the
-  `team_box` / `player_box` helper) before you look for a cause. One that is missing there too is a real difference.
+  `team_box` / `player_box` helper) before you look for a cause. A download error there is still a failed download: try
+  it again later. Only a game that downloads and still builds other rows, or none, is a real difference.
 - **An R stage publishes when it runs directly**, with no dry-run option.
   To look at one stage's output, copy `R/` and `ops/` to an empty folder and run it from there behind the wrapper, which
   replaces the publisher first and stops if it can't:
