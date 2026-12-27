@@ -53,10 +53,10 @@
 | `athlete_position` | String | |
 | `athlete_headshot` | String | |
 | `starter` | Boolean | |
-| `did_not_play` | Boolean | |
-| `active` | Boolean | |
+| `did_not_play` | Boolean | True when ESPN lists the player and they did not play. Some rows are false for a player with no minutes; `player_box.minutes` settles it. Not usable in 2002 to 2004, when it is true on nearly every row; in later seasons it is also true for many players in games ESPN has no box score for. |
+| `active` | Boolean | From 2026, true for the players ESPN has on the floor when the game ended, normally five a team; a player who finished on the bench is false. It does not mean active for the game. Not usable before 2026: see `player_box`. |
 | `ejected` | Boolean | |
-| `reason` | String | |
+| `reason` | String | Empty in every season: ESPN gives no reason in men's college games. |
 
 ## Coverage
 

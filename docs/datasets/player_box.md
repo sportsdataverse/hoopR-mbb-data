@@ -65,7 +65,7 @@
 | `points` | Int32 | |
 | `starter` | Boolean | |
 | `ejected` | Boolean | |
-| `did_not_play` | Boolean | |
+| `did_not_play` | Boolean | True when ESPN lists the player and they did not play; such a row has no minutes. To find who played, also check `minutes`: 700 to 1,400 rows in most seasons are false with no minutes. |
 | `athlete_jersey` | String | |
 | `athlete_short_name` | String | |
 | `athlete_headshot_href` | String | |
@@ -90,7 +90,7 @@
 | `opponent_team_color` | String | |
 | `opponent_team_alternate_color` | String | |
 | `opponent_team_score` | Int32 | |
-| `active` | Boolean | |
+| `active` | Boolean | From 2026, true for the players ESPN has on the floor when the game ended, normally five a team; a player who finished on the bench is false. It does not mean active for the game. Not usable before 2026: only part of the games are marked before 2014, 2014 to 2024 are false on every row, and 2025 is almost all null. |
 
 ## Coverage
 
