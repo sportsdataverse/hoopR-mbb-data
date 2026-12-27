@@ -203,9 +203,18 @@ keep_schedule() {
     fi
   done
 }
+# The copy sits under .git, on the tree's own disk and never staged, so putting it back is a rename: it needs no free
+# space and never leaves half a file.
 put_schedule_back() {
-  rm -f mbb/schedules/*/mbb_schedule_"$1".*
-  cp -R "$2"/. .
+  local f
+  for f in mbb/schedules/*/mbb_schedule_"$1".*; do
+    [ -f "$2/$f" ] || rm -f "$f"
+  done
+  for f in "$2"/mbb/schedules/*/mbb_schedule_"$1".*; do
+    if [ -f "$f" ]; then
+      mv -f "$f" "${f#"$2"/}" || return 1
+    fi
+  done
 }
 
 # Seasons whose shots or schedules were not rebuilt in this run (run_py_derived). A file, because
@@ -234,7 +243,7 @@ do
         # top of it would publish stale auxiliary data as fresh.
         WP_INPUT_RC=0
         if [ "$LANG_MODE" = "R" ]; then
-            if ! SCHEDULE_KEPT=$(mktemp -d) || ! keep_schedule "$i" "$SCHEDULE_KEPT"; then
+            if ! SCHEDULE_KEPT=$(mktemp -d "$(git rev-parse --git-dir)/schedule_kept.XXXXXX") || ! keep_schedule "$i" "$SCHEDULE_KEPT"; then
                 echo "::warning ::season $i: could not copy the schedule aside, so stages 01 to 03, which change it, do not run"
                 SEASON_RC=1; R_CHAIN_FAILED=1; WP_INPUT_RC=1
             fi
@@ -330,8 +339,10 @@ do
                         # 03 writes the season's schedule after publishing it and before the all-season files. If it
                         # got that far the schedule is complete; otherwise put the previous one back.
                         if [[ "$script" != *_03_player_box* ]] \
+                            || [ -z "$started" ] \
                             || [ ! "mbb/schedules/parquet/mbb_schedule_$i.parquet" -nt "$started" ]; then
-                            put_schedule_back "$i" "$SCHEDULE_KEPT"
+                            put_schedule_back "$i" "$SCHEDULE_KEPT" \
+                              || echo "::error ::season $i: its earlier schedule could not be put back; check mbb/schedules before the next run"
                             WP_INPUT_RC=$rc  # wp_enrich would read the previous run's schedule
                         fi
                         ;;
