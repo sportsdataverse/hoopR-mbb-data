@@ -6,8 +6,10 @@ name: Rescore MBB pbp
 #
 # It reads the plays, schedule and team box from the release, not the tree: a correction uploaded to the release
 # does not always reach the tree, and scoring the tree's copy would undo it. A season is refused when anything but
-# the win probability columns would change. The replaced parquets are kept as the run's "replaced" artifact. If an
-# upload breaks off and leaves a season without its parquet, upload that copy again, then run the season again.
+# the win probability columns would change. Before anything is replaced, the published parquets are
+# saved as the run's "replaced" artifact: gh deletes an asset before it uploads the new one, so an upload that breaks
+# off can leave a season without its parquet. Upload the saved copy again, then run the season again: that rewrites
+# the rds and csv too.
 #
 # One season at a time: publish parquet + rds + csv, then commit that season's parquet, so the tree and
 # the release never differ by more than the season in progress. A failed season is reported and skipped.
@@ -57,10 +59,30 @@ jobs:
       - name: Sync deps
         run: uv sync --frozen
 
+      - name: Save the published files
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
+        run: |
+          for season in $SEASONS; do
+            [[ "$season" =~ ^20[0-9]{2}$ ]] || { echo "::error ::not a season: $season"; exit 1; }
+            gh release download espn_mens_college_basketball_pbp --repo sportsdataverse/sportsdataverse-data \
+              --pattern "play_by_play_${season}.parquet" --dir "$RUNNER_TEMP/replaced" --clobber
+          done
+
+      - name: Keep them as an artifact
+        if: ${{ !inputs.dry_run }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: replaced
+          path: ${{ runner.temp }}/replaced
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
+
       - name: Rescore, publish and commit
         env:
           GH_TOKEN: ${{ secrets.SDV_GH_TOKEN }}
-          WP_KEEP_REPLACED: ${{ runner.temp }}/replaced
         run: |
           git config user.name "Github Action"
           git config user.email "action@github.com"
@@ -87,7 +109,7 @@ jobs:
                   git push -q origin HEAD:main && { pushed=1; break; }
                   git fetch -q origin main && git rebase -q --merge --autostash origin/main || { git rebase --abort || true; break; }
                 done
-                [ -n "$pushed" ] || { echo "::error ::season $season is published but its commit did not reach main"; failed="$failed $season"; }
+                [ -n "$pushed" ] || { echo "::error ::season $season is published but its commit did not reach main"; failed="$failed $season"; break; }
               fi
             fi
             rm -rf "$TMPDIR" "mbb/pbp/rds/play_by_play_${season}.rds" "mbb/pbp/csv"
@@ -95,13 +117,3 @@ jobs:
             echo "::endgroup::"
           done
           [ -z "$failed" ] || { echo "::error ::failed seasons:$failed"; exit 1; }
-
-      - name: Keep the replaced files
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: replaced
-          path: ${{ runner.temp }}/replaced
-          if-no-files-found: ignore
-          compression-level: 0
-          retention-days: 30
