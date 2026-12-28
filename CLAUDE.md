@@ -179,7 +179,7 @@ mbb/
 logs/                                 # Per-season run logs (committed)
 .github/workflows/
   daily_mbb.yml                       # Daily cron + repository_dispatch + workflow_dispatch
-  pbp_rescore.yml                     # By hand: rescore + republish finished pbp seasons from the tree
+  pbp_rescore.yml                     # By hand: rescore + republish finished pbp seasons from the release
   rebuild_dataset.yml                 # By hand: rebuild + republish team_box, player_box or rosters for past seasons
   complete_season_lines.yml           # By hand: complete past player_season_stats from the box scores + republish
 ```
