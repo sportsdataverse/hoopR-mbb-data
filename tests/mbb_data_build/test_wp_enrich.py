@@ -258,7 +258,8 @@ def test_from_release_refuses_a_change_outside_the_wp_columns(tmp_path, monkeypa
     clock = lambda p, s, t: _compile(p, s, t).with_columns(pl.col("away_score") + 1)  # noqa: E731
     extra = lambda p, s, t: _compile(p, s, t).with_columns(new=pl.lit(1))  # noqa: E731
     order = lambda p, s, t: _compile(p, s, t).reverse()  # noqa: E731
-    for compile_ in (clock, extra, order):
+    dtype = lambda p, s, t: _compile(p, s, t).with_columns(pl.col("away_score").cast(pl.Int16))  # noqa: E731
+    for compile_ in (clock, extra, order, dtype):
         assert not wp_enrich.enrich_and_publish(
             2025, base=tmp_path, compile=compile_, from_release=True
         )

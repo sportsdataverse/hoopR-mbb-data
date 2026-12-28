@@ -3,7 +3,7 @@
 The pbp release asset has exactly one writer: this step. The build stage
 (``mbb_data_build --dataset pbp``) writes the plain season parquet into the
 tree and does NOT publish it; this step reads that parquet back, appends the
-two WP columns, rewrites parquet/csv/rds together and uploads. ``publish.py``
+WP columns, rewrites parquet/csv/rds together and uploads. ``publish.py``
 refuses a pbp parquet without the WP columns, so no code path can ship an
 un-enriched asset.
 

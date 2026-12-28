@@ -12,7 +12,8 @@ name: Rescore MBB pbp
 # the rds and csv too.
 #
 # One season at a time: publish parquet + rds + csv, then commit that season's parquet, so the tree and
-# the release never differ by more than the season in progress. A failed season is reported and skipped.
+# the release never differ by more than the season in progress. A season that a check refuses is reported and skipped;
+# a commit that can't reach main ends the run there.
 
 # Same group as daily_mbb.yml: both commit to main. Start this well clear of the 07:00 UTC daily build.
 concurrency:
