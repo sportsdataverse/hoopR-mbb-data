@@ -1,167 +1,195 @@
 From https://github.com/sportsdataverse/hoopR-mbb-data
  * branch            main       -> FETCH_HEAD
 ::group::mbb_data_build pbp 2027
-2026-12-26 13:54:28 [INFO] mbb_data_build: pbp 2027: per-game build starting -- 2757 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 250/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 500/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 750/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 1000/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 1250/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 1500/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 1750/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 2000/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 2250/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 2500/2757 games collected
-2026-12-26 14:01:37 [INFO] mbb_data_build: pbp 2027: 2750/2757 games collected
-2026-12-26 14:05:37 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2027.parquet (40.3MB) + play_by_play_2027.rds (55.4MB), 1321259 rows x 162 cols; manifest n/a (not manifested)
-2026-12-26 14:05:37 [INFO] mbb_data_build: pbp 2027: done -- 1321259 rows from 2748/2757 games in 670.0s
-2026-12-26 14:05:37 [INFO] mbb_data_build: pbp 2027: season complete -- 1321259 rows
+2026-12-27 14:05:28 [INFO] mbb_data_build: pbp 2027: per-game build starting -- 2757 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-27 14:05:33 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921104: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921104.json: HTTP 503 after 5 attempts
+2026-12-27 14:05:48 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925096: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925096.json: HTTP 503 after 5 attempts
+2026-12-27 14:05:55 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922029: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922029.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:03 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926142: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926142.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:05 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918052: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918052.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:07 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917512: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917512.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:08 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921133: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921133.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:10 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925684: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925684.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:11 [ERROR] mbb_data_build: pbp 2027: read failed for game 401924703: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924703.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:12 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921219: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921219.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:15 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926780: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926780.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921140: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921140.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:25 [ERROR] mbb_data_build: pbp 2027: read failed for game 401919048: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401919048.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918986: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918986.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:34 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926227: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926227.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:35 [ERROR] mbb_data_build: pbp 2027: read failed for game 401923392: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401923392.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:36 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917519: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917519.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:37 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921820: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921820.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:43 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929002: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929002.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:43 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921085: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921085.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:43 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921180: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921180.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:46 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918074: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918074.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:49 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920766: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920766.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:49 [ERROR] mbb_data_build: pbp 2027: read failed for game 401906803: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401906803.json: HTTP 503 after 5 attempts
+2026-12-27 14:06:58 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909773: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909773.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:01 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921005: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921005.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:03 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921181: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921181.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:04 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926863: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926863.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:12 [ERROR] mbb_data_build: pbp 2027: read failed for game 401916288: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401916288.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:13 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922250: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922250.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:15 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911471: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911471.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:23 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925739: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925739.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:23 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917526: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917526.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:27 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920915: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920915.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:27 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911392: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911392.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921221: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921221.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:31 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920193: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920193.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:31 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909534: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909534.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:32 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921775: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921775.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:33 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920568: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920568.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:34 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929444: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929444.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:35 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911520: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911520.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:38 [ERROR] mbb_data_build: pbp 2027: read failed for game 401924744: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924744.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:42 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929200: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929200.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:47 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926228: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926228.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:48 [ERROR] mbb_data_build: pbp 2027: read failed for game 401906773: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401906773.json: HTTP 503 after 5 attempts
+2026-12-27 14:07:55 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929358: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929358.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:00 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920974: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920974.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:02 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929014: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929014.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:02 [ERROR] mbb_data_build: pbp 2027: read failed for game 401928347: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401928347.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:08 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917965: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917965.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:09 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917535: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917535.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:11 [ERROR] mbb_data_build: pbp 2027: read failed for game 401923304: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401923304.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:13 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920520: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920520.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:15 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920427: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920427.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:16 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918454: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918454.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:18 [ERROR] mbb_data_build: pbp 2027: read failed for game 401916124: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401916124.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:19 [ERROR] mbb_data_build: pbp 2027: read failed for game 401928834: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401928834.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:23 [ERROR] mbb_data_build: pbp 2027: read failed for game 401919784: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401919784.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:24 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911252: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911252.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920846: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920846.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:30 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917918: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917918.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:32 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911310: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911310.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:36 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921748: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921748.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:40 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921420: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921420.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:40 [ERROR] mbb_data_build: pbp 2027: read failed for game 401919020: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401919020.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:48 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922032: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922032.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:48 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926183: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926183.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:52 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909800: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909800.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:52 [ERROR] mbb_data_build: pbp 2027: read failed for game 401927398: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401927398.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:54 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921223: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921223.json: HTTP 503 after 5 attempts
+2026-12-27 14:08:59 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920742: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920742.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:15 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918971: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918971.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:16 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921713: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921713.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921717: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921717.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:25 [ERROR] mbb_data_build: pbp 2027: read failed for game 401927366: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401927366.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:34 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911031: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911031.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:35 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929172: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929172.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:35 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911032: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911032.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:37 [ERROR] mbb_data_build: pbp 2027: read failed for game 401923305: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401923305.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:41 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921415: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921415.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:44 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917984: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917984.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:45 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925821: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925821.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:45 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920722: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920722.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:47 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920965: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920965.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:50 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925881: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925881.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:52 [ERROR] mbb_data_build: pbp 2027: read failed for game 401906854: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401906854.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:53 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921778: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921778.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:57 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911382: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911382.json: HTTP 503 after 5 attempts
+2026-12-27 14:09:59 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909528: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909528.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:04 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926758: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926758.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:08 [ERROR] mbb_data_build: pbp 2027: read failed for game 401902283: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401902283.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:11 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917955: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917955.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:14 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925068: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925068.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:14 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920955: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920955.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:19 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925832: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925832.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:20 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921099: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921099.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926138: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926138.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921724: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921724.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:24 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911041: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911041.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:26 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920908: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920908.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911244: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911244.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:32 [ERROR] mbb_data_build: pbp 2027: read failed for game 401913421: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401913421.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:33 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929279: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929279.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:36 [ERROR] mbb_data_build: pbp 2027: read failed for game 401912234: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401912234.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:38 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929193: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929193.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:40 [ERROR] mbb_data_build: pbp 2027: read failed for game 401924766: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924766.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:46 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926204: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926204.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:49 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921883: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921883.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:50 [ERROR] mbb_data_build: pbp 2027: read failed for game 401906786: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401906786.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:51 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920431: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920431.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:51 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925713: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925713.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:55 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911283: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911283.json: HTTP 503 after 5 attempts
+2026-12-27 14:10:57 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929457: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929457.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:00 [ERROR] mbb_data_build: pbp 2027: read failed for game 401931656: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401931656.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:02 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918982: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918982.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:03 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909548: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909548.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:07 [ERROR] mbb_data_build: pbp 2027: read failed for game 401925034: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925034.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:12 [ERROR] mbb_data_build: pbp 2027: read failed for game 401917986: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917986.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:14 [ERROR] mbb_data_build: pbp 2027: read failed for game 401928627: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401928627.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:15 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911052: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911052.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:16 [ERROR] mbb_data_build: pbp 2027: read failed for game 401924781: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924781.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:16 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922227: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922227.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:18 [ERROR] mbb_data_build: pbp 2027: read failed for game 401926871: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926871.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:20 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922287: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922287.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929437: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929437.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920891: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920891.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:21 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918079: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918079.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:25 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921178: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921178.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:26 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920301: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920301.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:28 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921890: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921890.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401912218: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401912218.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:31 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920873: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920873.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:32 [ERROR] mbb_data_build: pbp 2027: read failed for game 401929360: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401929360.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:33 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922235: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922235.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:35 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920764: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920764.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:39 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920206: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920206.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:39 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911192: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911192.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:41 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920802: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920802.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:42 [ERROR] mbb_data_build: pbp 2027: read failed for game 401928798: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401928798.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:42 [ERROR] mbb_data_build: pbp 2027: read failed for game 401918080: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918080.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:47 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921758: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921758.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:55 [ERROR] mbb_data_build: pbp 2027: read failed for game 401906812: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401906812.json: HTTP 503 after 5 attempts
+2026-12-27 14:11:55 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921172: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921172.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:01 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909804: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909804.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:02 [ERROR] mbb_data_build: pbp 2027: read failed for game 401922515: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922515.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:03 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921675: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921675.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:06 [ERROR] mbb_data_build: pbp 2027: read failed for game 401909735: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401909735.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:11 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911056: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911056.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:12 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911954: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911954.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:17 [ERROR] mbb_data_build: pbp 2027: read failed for game 401924995: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924995.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:20 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920572: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920572.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:23 [ERROR] mbb_data_build: pbp 2027: read failed for game 401919766: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401919766.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:26 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920360: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920360.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921726: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921726.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:29 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921771: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921771.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:31 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920970: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920970.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:34 [ERROR] mbb_data_build: pbp 2027: read failed for game 401924725: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924725.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:35 [ERROR] mbb_data_build: pbp 2027: read failed for game 401920420: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401920420.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:38 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921813: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921813.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:44 [ERROR] mbb_data_build: pbp 2027: read failed for game 401919814: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401919814.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:47 [ERROR] mbb_data_build: pbp 2027: read failed for game 401911830: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401911830.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:50 [ERROR] mbb_data_build: pbp 2027: read failed for game 401921762: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921762.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:52 [ERROR] mbb_data_build: pbp 2027: read failed for game 401928827: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401928827.json: HTTP 503 after 5 attempts
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 250/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 500/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 750/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 1000/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 1250/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 1500/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 1750/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 2000/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 2250/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 2500/2757 games collected
+2026-12-27 14:12:53 [INFO] mbb_data_build: pbp 2027: 2750/2757 games collected
+2026-12-27 14:12:53 [ERROR] mbb_data_build: pbp 2027: 164/2757 games failed (reshape error or unreadable payload); nothing written: 401921104 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921104.json: HTTP 503 after 5 attempts), 401925096 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925096.json: HTTP 503 after 5 attempts), 401922029 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401922029.json: HTTP 503 after 5 attempts), 401926142 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401926142.json: HTTP 503 after 5 attempts), 401918052 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401918052.json: HTTP 503 after 5 attempts), 401917512 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401917512.json: HTTP 503 after 5 attempts), 401921133 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921133.json: HTTP 503 after 5 attempts), 401925684 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401925684.json: HTTP 503 after 5 attempts), 401924703 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401924703.json: HTTP 503 after 5 attempts), 401921219 (read failed: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/json/final/401921219.json: HTTP 503 after 5 attempts) and 154 more
+2026-12-27 14:12:53 [ERROR] mbb_data_build: pbp: season(s) [2027] FAILED; see the errors above
+::warning ::mbb_data_build pbp for season 2027 exited with code 1
 ::endgroup::
-::group::mbb_data_build team_box 2027
-2026-12-26 14:05:42 [INFO] mbb_data_build: team_box 2027: per-game build starting -- 2757 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 250/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 500/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 750/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 1000/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 1250/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 1500/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 1750/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 2000/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 2250/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 2500/2757 games collected
-2026-12-26 14:06:06 [INFO] mbb_data_build: team_box 2027: 2750/2757 games collected
-2026-12-26 14:06:06 [WARNING] mbb_data_build: team_box: 8 game(s) not in the built pbp; their second-chance columns are null
-2026-12-26 14:06:44 [INFO] mbb_data_build: wrote ..\mbb\team_box\parquet\team_box_2027.parquet (460.8KB) + team_box_2027.rds (607.4KB), 5512 rows x 88 cols; manifest n/a (not manifested)
-2026-12-26 14:06:48 [INFO] mbb_data_build: team_box 2027: unchanged on espn_mens_college_basketball_team_boxscores -- skipped
-2026-12-26 14:06:48 [INFO] mbb_data_build: team_box 2027: done -- 5512 rows from 2756/2757 games in 67.1s
-2026-12-26 14:06:48 [INFO] mbb_data_build: team_box 2027: season complete -- 5512 rows
-2026-12-26 14:06:48 [INFO] mbb_data_build: espn_mens_college_basketball_team_boxscores: release seasons are contiguous and every parquet season has its .rds
-::endgroup::
-::group::mbb_data_build player_box 2027
-2026-12-26 14:06:52 [INFO] mbb_data_build: player_box 2027: per-game build starting -- 2757 games (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 250/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 500/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 750/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 1000/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 1250/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 1500/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 1750/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 2000/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 2250/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 2500/2757 games collected
-2026-12-26 14:07:18 [INFO] mbb_data_build: player_box 2027: 2750/2757 games collected
-2026-12-26 14:07:19 [WARNING] mbb_data_build: player_box: 9 game(s) not in the built pbp; their second-chance columns are null
-2026-12-26 14:08:06 [INFO] mbb_data_build: wrote ..\mbb\player_box\parquet\player_box_2027.parquet (1.6MB) + player_box_2027.rds (3.3MB), 86521 rows x 66 cols; manifest n/a (not manifested)
-2026-12-26 14:08:07 [INFO] mbb_data_build: player_box 2027: unchanged on espn_mens_college_basketball_player_boxscores -- skipped
-2026-12-26 14:08:07 [INFO] mbb_data_build: player_box 2027: done -- 86521 rows from 2757/2757 games in 75.7s
-2026-12-26 14:08:07 [INFO] mbb_data_build: player_box 2027: season complete -- 86521 rows
-2026-12-26 14:08:08 [INFO] mbb_data_build: espn_mens_college_basketball_player_boxscores: release seasons are contiguous and every parquet season has its .rds
-::endgroup::
-::group::mbb_data_build player_core 2027
-2026-12-26 14:08:10 [INFO] mbb_data_build: player_core 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:08:17 [ERROR] mbb_data_build: player_core 2027: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 84, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 132, in build_season
-    out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 710, in player_core_builder
-    frames = [f for f in ingest.parallel_map(_one, athlete_ids) if f is not None]
-                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 61, in parallel_map
-    return list(ex.map(fn, items))
-           ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 619, in result_iterator
-    yield _result_or_cancel(fs.pop())
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
-    return fut.result(timeout)
-           ^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 456, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 401, in __get_result
-    raise self._exception
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\thread.py", line 59, in run
-    result = self.fn(*self.args, **self.kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 698, in _one
-    payload = ingest.read_final(aid, raw_root=raw_root, subdir="player_core/json")
-              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 394, in read_final
-    body = _http_get_bytes(f"{root}/{rel}")
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 200, in _http_get_bytes
-    raise RawFetchError(f"{url}: {last} after {done} attempts")
-mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/player_core/json/66733.json: HTTP 503 after 5 attempts
-2026-12-26 14:08:18 [INFO] mbb_data_build: espn_mens_college_basketball_player_core: release seasons are contiguous and every parquet season has its .rds
-2026-12-26 14:08:18 [ERROR] mbb_data_build: player_core: season(s) [2027] FAILED; see the errors above
-::warning ::mbb_data_build player_core for season 2027 exited with code 1
-::endgroup::
-::group::mbb_data_build schedules 2027
-2026-12-26 14:08:20 [INFO] mbb_data_build: schedules 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:08:26 [INFO] mbb_data_build: wrote ..\mbb\schedules\parquet\mbb_schedule_2027.parquet (827.6KB) + mbb_schedule_2027.rds (1.2MB) + mbb_schedule_2027.csv (18.6MB), 6154 rows x 88 cols; manifest n/a (not manifested)
-2026-12-26 14:08:27 [INFO] mbb_data_build: schedules 2027: unchanged on espn_mens_college_basketball_schedules -- skipped
-2026-12-26 14:08:27 [INFO] mbb_data_build: schedules 2027: done -- 6154 rows in 6.4s
-2026-12-26 14:08:27 [INFO] mbb_data_build: schedules 2027: season complete -- 6154 rows
-2026-12-26 14:08:27 [INFO] mbb_data_build: espn_mens_college_basketball_schedules: release seasons are contiguous and every parquet season has its .rds
-::endgroup::
-::group::mbb_data_build shots 2027
-2026-12-26 14:08:30 [INFO] mbb_data_build: shots 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:08:53 [INFO] mbb_data_build: wrote ..\mbb\shots\parquet\shots_2027.parquet (4.6MB) + shots_2027.rds (5.9MB) + shots_2027.csv (51.2MB), 438990 rows x 20 cols; manifest mbb_shots_in_data_repo.csv appended
-2026-12-26 14:08:54 [INFO] mbb_data_build: shots 2027: unchanged on espn_mens_college_basketball_shots -- skipped
-2026-12-26 14:08:54 [INFO] mbb_data_build: shots 2027: done -- 438990 rows in 23.6s
-2026-12-26 14:08:54 [INFO] mbb_data_build: shots 2027: season complete -- 438990 rows
-2026-12-26 14:08:54 [INFO] mbb_data_build: espn_mens_college_basketball_shots: release seasons are contiguous and every parquet season has its .rds
-::endgroup::
-::group::mbb_data_build player_season_stats 2027
-2026-12-26 14:08:57 [INFO] mbb_data_build: player_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:09:06 [ERROR] mbb_data_build: player_season_stats 2027: build failed
-Traceback (most recent call last):
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 84, in main
-    df = build_season(
-         ^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\build.py", line 132, in build_season
-    out = reshapers.SEASON_BUILDERS[dataset](season, raw_root=root, base=Path(base))
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 647, in player_season_stats_builder
-    frames = [f for f in ingest.parallel_map(_one, athlete_ids) if f is not None]
-                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 61, in parallel_map
-    return list(ex.map(fn, items))
-           ^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 619, in result_iterator
-    yield _result_or_cancel(fs.pop())
-          ^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
-    return fut.result(timeout)
-           ^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 456, in result
-    return self.__get_result()
-           ^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 401, in __get_result
-    raise self._exception
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\thread.py", line 59, in run
-    result = self.fn(*self.args, **self.kwargs)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\reshapers.py", line 635, in _one
-    payload = ingest.read_final(aid, raw_root=raw_root, subdir="player_season_stats/json")
-              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 394, in read_final
-    body = _http_get_bytes(f"{root}/{rel}")
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 200, in _http_get_bytes
-    raise RawFetchError(f"{url}: {last} after {done} attempts")
-mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/player_season_stats/json/4288340.json: HTTP 503 after 5 attempts
-2026-12-26 14:09:06 [INFO] mbb_data_build: espn_mens_college_basketball_player_season_stats: release seasons are contiguous and every parquet season has its .rds
-2026-12-26 14:09:06 [ERROR] mbb_data_build: player_season_stats: season(s) [2027] FAILED; see the errors above
-::warning ::mbb_data_build player_season_stats for season 2027 exited with code 1
-::endgroup::
+::error ::mbb_data_build team_box for season 2027 skipped: pbp failed this run and team_box reads its tree output
+::error ::mbb_data_build player_box for season 2027 skipped: pbp failed this run and player_box reads its tree output
+::error ::mbb_data_build player_core for season 2027 skipped: player_box failed this run and player_core reads its tree output
+::error ::mbb_data_build schedules for season 2027 skipped: pbp failed this run and schedules reads its tree output
+::error ::mbb_data_build shots for season 2027 skipped: pbp failed this run and shots reads its tree output
+::error ::mbb_data_build player_season_stats for season 2027 skipped: player_box failed this run and player_season_stats reads its tree output
 ::group::mbb_data_build team_season_stats 2027
-2026-12-26 14:09:09 [INFO] mbb_data_build: team_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:09:16 [ERROR] mbb_data_build: team_season_stats 2027: build failed
+2026-12-27 14:12:56 [INFO] mbb_data_build: team_season_stats 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-27 14:13:03 [ERROR] mbb_data_build: team_season_stats 2027: build failed
 Traceback (most recent call last):
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 84, in main
     df = build_season(
@@ -183,7 +211,7 @@ Traceback (most recent call last):
   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
     return fut.result(timeout)
            ^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 449, in result
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 456, in result
     return self.__get_result()
            ^^^^^^^^^^^^^^^^^^^
   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 401, in __get_result
@@ -198,22 +226,22 @@ Traceback (most recent call last):
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 200, in _http_get_bytes
     raise RawFetchError(f"{url}: {last} after {done} attempts")
-mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/team_stats/json/2027/107554.json: HTTP 503 after 5 attempts
-2026-12-26 14:09:17 [INFO] mbb_data_build: espn_mens_college_basketball_team_season_stats: release seasons are contiguous and every parquet season has its .rds
-2026-12-26 14:09:17 [ERROR] mbb_data_build: team_season_stats: season(s) [2027] FAILED; see the errors above
+mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/team_stats/json/2027/111902.json: HTTP 503 after 5 attempts
+2026-12-27 14:13:07 [INFO] mbb_data_build: espn_mens_college_basketball_team_season_stats: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:07 [ERROR] mbb_data_build: team_season_stats: season(s) [2027] FAILED; see the errors above
 ::warning ::mbb_data_build team_season_stats for season 2027 exited with code 1
 ::endgroup::
 ::group::mbb_data_build standings 2027
-2026-12-26 14:09:20 [INFO] mbb_data_build: standings 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:09:22 [INFO] mbb_data_build: wrote ..\mbb\standings\parquet\standings_2027.parquet (78.5KB) + standings_2027.rds (134.1KB) + standings_2027.csv (7.2MB), 30660 rows x 24 cols; manifest mbb_standings_in_data_repo.csv appended
-2026-12-26 14:09:22 [INFO] mbb_data_build: standings 2027: unchanged on espn_mens_college_basketball_standings -- skipped
-2026-12-26 14:09:22 [INFO] mbb_data_build: standings 2027: done -- 30660 rows in 2.5s
-2026-12-26 14:09:22 [INFO] mbb_data_build: standings 2027: season complete -- 30660 rows
-2026-12-26 14:09:23 [INFO] mbb_data_build: espn_mens_college_basketball_standings: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:09 [INFO] mbb_data_build: standings 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-27 14:13:11 [INFO] mbb_data_build: wrote ..\mbb\standings\parquet\standings_2027.parquet (78.5KB) + standings_2027.rds (134.1KB) + standings_2027.csv (7.2MB), 30660 rows x 24 cols; manifest mbb_standings_in_data_repo.csv appended
+2026-12-27 14:13:12 [INFO] mbb_data_build: standings 2027: unchanged on espn_mens_college_basketball_standings -- skipped
+2026-12-27 14:13:12 [INFO] mbb_data_build: standings 2027: done -- 30660 rows in 2.5s
+2026-12-27 14:13:12 [INFO] mbb_data_build: standings 2027: season complete -- 30660 rows
+2026-12-27 14:13:13 [INFO] mbb_data_build: espn_mens_college_basketball_standings: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build game_rosters 2027
-2026-12-26 14:09:26 [INFO] mbb_data_build: game_rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:09:33 [ERROR] mbb_data_build: game_rosters 2027: build failed
+2026-12-27 14:13:15 [INFO] mbb_data_build: game_rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-27 14:13:22 [ERROR] mbb_data_build: game_rosters 2027: build failed
 Traceback (most recent call last):
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 84, in main
     df = build_season(
@@ -233,7 +261,7 @@ Traceback (most recent call last):
   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 317, in _result_or_cancel
     return fut.result(timeout)
            ^^^^^^^^^^^^^^^^^^^
-  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 449, in result
+  File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 456, in result
     return self.__get_result()
            ^^^^^^^^^^^^^^^^^^^
   File "C:\hostedtoolcache\windows\Python\3.12.10\x64\Lib\concurrent\futures\_base.py", line 401, in __get_result
@@ -249,14 +277,14 @@ Traceback (most recent call last):
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 200, in _http_get_bytes
     raise RawFetchError(f"{url}: {last} after {done} attempts")
-mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/game_rosters/json/401918947.json: HTTP 503 after 5 attempts
-2026-12-26 14:09:33 [INFO] mbb_data_build: espn_mens_college_basketball_game_rosters: release seasons are contiguous and every parquet season has its .rds
-2026-12-26 14:09:33 [ERROR] mbb_data_build: game_rosters: season(s) [2027] FAILED; see the errors above
+mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/game_rosters/json/401920071.json: HTTP 503 after 5 attempts
+2026-12-27 14:13:23 [INFO] mbb_data_build: espn_mens_college_basketball_game_rosters: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:23 [ERROR] mbb_data_build: game_rosters: season(s) [2027] FAILED; see the errors above
 ::warning ::mbb_data_build game_rosters for season 2027 exited with code 1
 ::endgroup::
 ::group::mbb_data_build rosters 2027
-2026-12-26 14:09:36 [INFO] mbb_data_build: rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:09:43 [ERROR] mbb_data_build: rosters 2027: build failed
+2026-12-27 14:13:25 [INFO] mbb_data_build: rosters 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-27 14:13:30 [ERROR] mbb_data_build: rosters 2027: build failed
 Traceback (most recent call last):
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 84, in main
     df = build_season(
@@ -295,14 +323,14 @@ Traceback (most recent call last):
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 200, in _http_get_bytes
     raise RawFetchError(f"{url}: {last} after {done} attempts")
-mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/team_rosters/json/2027/108838.json: HTTP 503 after 5 attempts
-2026-12-26 14:09:44 [INFO] mbb_data_build: espn_mens_college_basketball_rosters: release seasons are contiguous and every parquet season has its .rds
-2026-12-26 14:09:44 [ERROR] mbb_data_build: rosters: season(s) [2027] FAILED; see the errors above
+mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/team_rosters/json/2027/108820.json: HTTP 503 after 5 attempts
+2026-12-27 14:13:31 [INFO] mbb_data_build: espn_mens_college_basketball_rosters: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:31 [ERROR] mbb_data_build: rosters: season(s) [2027] FAILED; see the errors above
 ::warning ::mbb_data_build rosters for season 2027 exited with code 1
 ::endgroup::
 ::group::mbb_data_build officials 2027
-2026-12-26 14:09:46 [INFO] mbb_data_build: officials 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
-2026-12-26 14:09:59 [ERROR] mbb_data_build: officials 2027: build failed
+2026-12-27 14:13:33 [INFO] mbb_data_build: officials 2027: season-level build starting (raw=https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main via http)
+2026-12-27 14:13:38 [ERROR] mbb_data_build: officials 2027: build failed
 Traceback (most recent call last):
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\cli.py", line 84, in main
     df = build_season(
@@ -338,81 +366,58 @@ Traceback (most recent call last):
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "D:\a\hoopR-mbb-data\hoopR-mbb-data\python\mbb_data_build\ingest.py", line 200, in _http_get_bytes
     raise RawFetchError(f"{url}: {last} after {done} attempts")
-mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/game_rosters/json/401918955.json: HTTP 503 after 5 attempts
-2026-12-26 14:09:59 [INFO] mbb_data_build: espn_mens_college_basketball_officials: release seasons are contiguous and every parquet season has its .rds
-2026-12-26 14:09:59 [ERROR] mbb_data_build: officials: season(s) [2027] FAILED; see the errors above
+mbb_data_build.ingest.RawFetchError: https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main/mbb/game_rosters/json/401920201.json: HTTP 503 after 5 attempts
+2026-12-27 14:13:38 [INFO] mbb_data_build: espn_mens_college_basketball_officials: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:38 [ERROR] mbb_data_build: officials: season(s) [2027] FAILED; see the errors above
 ::warning ::mbb_data_build officials for season 2027 exited with code 1
 ::endgroup::
 ::group::mbb_data_build team_crosswalk 2027
-2026-12-26 14:10:02 [INFO] mbb_data_build: team_crosswalk 2027: season-level build starting (raw=None via disk)
-2026-12-26 14:10:17 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_team_crosswalk_2027.parquet (52.0KB) + mbb_team_crosswalk_2027.rds (26.1KB), 365 rows x 27 cols; manifest mbb_team_crosswalk_in_data_repo.csv appended
-2026-12-26 14:10:17 [INFO] mbb_data_build: team_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
-2026-12-26 14:10:17 [INFO] mbb_data_build: team_crosswalk 2027: done -- 365 rows in 15.3s
-2026-12-26 14:10:17 [INFO] mbb_data_build: team_crosswalk 2027: season complete -- 365 rows
-2026-12-26 14:10:18 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:40 [INFO] mbb_data_build: team_crosswalk 2027: season-level build starting (raw=None via disk)
+2026-12-27 14:13:53 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_team_crosswalk_2027.parquet (52.0KB) + mbb_team_crosswalk_2027.rds (26.1KB), 365 rows x 27 cols; manifest mbb_team_crosswalk_in_data_repo.csv appended
+2026-12-27 14:13:54 [INFO] mbb_data_build: team_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
+2026-12-27 14:13:54 [INFO] mbb_data_build: team_crosswalk 2027: done -- 365 rows in 13.1s
+2026-12-27 14:13:54 [INFO] mbb_data_build: team_crosswalk 2027: season complete -- 365 rows
+2026-12-27 14:13:54 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build schedule_crosswalk 2027
-2026-12-26 14:10:21 [INFO] mbb_data_build: schedule_crosswalk 2027: season-level build starting (raw=None via disk)
-2026-12-26 14:11:25 [INFO] mbb_data_build: schedule_crosswalk 2027: bart_winner filled from ESPN on 1538 rows
-2026-12-26 14:11:25 [WARNING] mbb_data_build: KenPom team_schedules 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\team_schedules\csv\team_schedules_2027.csv; kp ids left null
-2026-12-26 14:11:25 [INFO] mbb_data_build: mbb_schedule_crosswalk 2027: kp_game_id carried forward 5984 (now 5984/6125)
-2026-12-26 14:11:25 [INFO] mbb_data_build: schedule_crosswalk 2027: yahoo_game_id carried forward 7
-2026-12-26 14:11:25 [INFO] mbb_data_build: schedule_crosswalk 2027: fox_game_id carried forward 2
-2026-12-26 14:11:25 [INFO] mbb_data_build: schedule_crosswalk 2027: ncaa_contest_id 2740/6125 (pair 2221, single-team 519; NCAA contests 2760)
-2026-12-26 14:11:26 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_schedule_crosswalk_2027.parquet (137.1KB) + mbb_schedule_crosswalk_2027.rds (173.8KB), 6125 rows x 15 cols; manifest mbb_schedule_crosswalk_in_data_repo.csv appended
-2026-12-26 14:11:26 [INFO] mbb_data_build: schedule_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
-2026-12-26 14:11:26 [INFO] mbb_data_build: schedule_crosswalk 2027: done -- 6125 rows in 65.7s
-2026-12-26 14:11:26 [INFO] mbb_data_build: schedule_crosswalk 2027: season complete -- 6125 rows
-2026-12-26 14:11:27 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:13:56 [INFO] mbb_data_build: schedule_crosswalk 2027: season-level build starting (raw=None via disk)
+2026-12-27 14:15:03 [INFO] mbb_data_build: schedule_crosswalk 2027: bart_winner filled from ESPN on 1538 rows
+2026-12-27 14:15:03 [WARNING] mbb_data_build: KenPom team_schedules 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\team_schedules\csv\team_schedules_2027.csv; kp ids left null
+2026-12-27 14:15:03 [INFO] mbb_data_build: mbb_schedule_crosswalk 2027: kp_game_id carried forward 5984 (now 5984/6125)
+2026-12-27 14:15:03 [INFO] mbb_data_build: schedule_crosswalk 2027: yahoo_game_id carried forward 7
+2026-12-27 14:15:03 [INFO] mbb_data_build: schedule_crosswalk 2027: fox_game_id carried forward 2
+2026-12-27 14:15:04 [INFO] mbb_data_build: schedule_crosswalk 2027: ncaa_contest_id 2740/6125 (pair 2221, single-team 519; NCAA contests 2760)
+2026-12-27 14:15:04 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_schedule_crosswalk_2027.parquet (137.1KB) + mbb_schedule_crosswalk_2027.rds (173.8KB), 6125 rows x 15 cols; manifest mbb_schedule_crosswalk_in_data_repo.csv appended
+2026-12-27 14:15:04 [INFO] mbb_data_build: schedule_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
+2026-12-27 14:15:04 [INFO] mbb_data_build: schedule_crosswalk 2027: done -- 6125 rows in 68.0s
+2026-12-27 14:15:04 [INFO] mbb_data_build: schedule_crosswalk 2027: season complete -- 6125 rows
+2026-12-27 14:15:05 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::mbb_data_build player_crosswalk 2027
-2026-12-26 14:11:30 [INFO] mbb_data_build: player_crosswalk 2027: season-level build starting (raw=None via disk)
-2026-12-26 14:13:19 [WARNING] mbb_data_build: KenPom players 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\players\csv\players_2027.csv; kp ids left null
-2026-12-26 14:13:19 [INFO] mbb_data_build: mbb_player_crosswalk 2027: kp_player_id carried forward 4669 (now 4669/5614)
-2026-12-26 14:13:19 [INFO] mbb_data_build: player_crosswalk 2027: yahoo_player_id carried forward 5542
-2026-12-26 14:13:19 [INFO] mbb_data_build: player_crosswalk 2027: fox_athlete_id carried forward 2
-2026-12-26 14:13:20 [INFO] mbb_data_build: player_crosswalk 2027: ncaa_player_id 5557/5614 (NCAA aliases for the season 5577)
-2026-12-26 14:13:20 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_player_crosswalk_2027.parquet (237.2KB) + mbb_player_crosswalk_2027.rds (273.8KB), 5614 rows x 19 cols; manifest mbb_player_crosswalk_in_data_repo.csv appended
-2026-12-26 14:13:21 [INFO] mbb_data_build: player_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
-2026-12-26 14:13:21 [INFO] mbb_data_build: player_crosswalk 2027: done -- 5614 rows in 111.4s
-2026-12-26 14:13:21 [INFO] mbb_data_build: player_crosswalk 2027: season complete -- 5614 rows
-2026-12-26 14:13:22 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:15:07 [INFO] mbb_data_build: player_crosswalk 2027: season-level build starting (raw=None via disk)
+2026-12-27 14:16:59 [WARNING] mbb_data_build: KenPom players 2027 not found at D:\a\hoopR-mbb-data\hoopR-kp-data\data\players\csv\players_2027.csv; kp ids left null
+2026-12-27 14:16:59 [INFO] mbb_data_build: mbb_player_crosswalk 2027: kp_player_id carried forward 4669 (now 4669/5614)
+2026-12-27 14:16:59 [INFO] mbb_data_build: player_crosswalk 2027: yahoo_player_id carried forward 5542
+2026-12-27 14:16:59 [INFO] mbb_data_build: player_crosswalk 2027: fox_athlete_id carried forward 2
+2026-12-27 14:16:59 [INFO] mbb_data_build: player_crosswalk 2027: ncaa_player_id 5557/5614 (NCAA aliases for the season 5577)
+2026-12-27 14:17:00 [INFO] mbb_data_build: wrote ..\mbb\crosswalk\parquet\mbb_player_crosswalk_2027.parquet (237.2KB) + mbb_player_crosswalk_2027.rds (273.8KB), 5614 rows x 19 cols; manifest mbb_player_crosswalk_in_data_repo.csv appended
+2026-12-27 14:17:00 [INFO] mbb_data_build: player_crosswalk 2027: unchanged on mbb_crosswalk -- skipped
+2026-12-27 14:17:00 [INFO] mbb_data_build: player_crosswalk 2027: done -- 5614 rows in 113.1s
+2026-12-27 14:17:00 [INFO] mbb_data_build: player_crosswalk 2027: season complete -- 5614 rows
+2026-12-27 14:17:01 [INFO] mbb_data_build: mbb_crosswalk: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
 ::group::wp_enrich 2027
-D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_team_ratings.py:373: RatingsConvergenceWarning: iterative_opponent_adjust: adj_net still moving after 100 iterations for 489 of 548 teams (largest last change 36.5, tol 0.0001); returning the last iterate (season 2027)
-  core = iterative_opponent_adjust(
-D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_team_ratings.py:373: RatingsConvergenceWarning: iterative_opponent_adjust: adj_net still moving after 100 iterations for 491 of 491 teams (largest last change 81.5, tol 0.0001); returning the last iterate (season 2027)
-  core = iterative_opponent_adjust(
-D:\a\hoopR-mbb-data\hoopR-mbb-data\.venv\Lib\site-packages\sportsdataverse\mbb\mbb_team_ratings.py:373: RatingsConvergenceWarning: iterative_opponent_adjust: adj_net still moving after 100 iterations for 4 of 4 teams (largest last change 22.9, tol 0.0001); returning the last iterate (season 2027)
-  core = iterative_opponent_adjust(
-2026-12-26 14:16:48 [INFO] mbb_data_build: wrote ..\mbb\pbp\parquet\play_by_play_2027.parquet (41.5MB) + play_by_play_2027.rds (54.5MB), 1321259 rows x 165 cols; manifest n/a (not manifested)
-2026-12-26 14:16:48 [INFO] mbb_data_build: pbp 2027: WP contract ok -- finite rates {'pregame_home_prob': 1.0, 'home_win_prob': 1.0}
-2026-12-26 14:16:51 [INFO] mbb_data_build: pbp 2027: unchanged on espn_mens_college_basketball_pbp -- skipped
-2026-12-26 14:16:51 [INFO] mbb_data_build: wp mens 2027: published parquet+csv+rds with ['pregame_home_prob', 'home_win_prob'] (1321259 rows)
+::error ::a wp_enrich input (pbp/schedules/team_box) failed (rc=1); skipping wp_enrich -- release keeps the previous enriched asset
 ::endgroup::
-::group::mbb_data_build rolling_windows 2027
-2026-12-26 14:16:54 [INFO] mbb_data_build: rolling_windows 2027: season-level build starting (raw=None via disk)
-2026-12-26 14:17:04 [INFO] mbb_data_build: wrote ..\mbb\rolling_windows\parquet\rolling_windows_2027.parquet (283.6KB) + rolling_windows_2027.rds (435.8KB), 19416 rows x 21 cols; manifest n/a (not manifested)
-2026-12-26 14:17:05 [INFO] mbb_data_build: rolling_windows 2027: unchanged on espn_mens_college_basketball_rolling_windows -- skipped
-2026-12-26 14:17:05 [INFO] mbb_data_build: rolling_windows 2027: done -- 19416 rows in 10.6s
-2026-12-26 14:17:05 [INFO] mbb_data_build: rolling_windows 2027: season complete -- 19416 rows
-2026-12-26 14:17:05 [INFO] mbb_data_build: espn_mens_college_basketball_rolling_windows: release seasons are contiguous and every parquet season has its .rds
-::endgroup::
+::notice ::mbb_data_build rolling_windows for season 2027 skipped: shots was not rebuilt this run and rolling_windows reads its tree output
 ::group::mbb_data_build metric_curves 2027
-2026-12-26 14:17:08 [INFO] mbb_data_build: metric_curves 2027: season-level build starting (raw=None via disk)
-2026-12-26 14:17:12 [INFO] mbb_data_build: wrote ..\mbb\metric_curves\parquet\metric_curves_2027.parquet (308.6KB) + metric_curves_2027.rds (363.7KB), 86012 rows x 14 cols; manifest n/a (not manifested)
-2026-12-26 14:17:12 [INFO] mbb_data_build: metric_curves 2027: unchanged on ncaa_mbb_metric_curves -- skipped
-2026-12-26 14:17:12 [INFO] mbb_data_build: metric_curves 2027: done -- 86012 rows in 4.0s
-2026-12-26 14:17:12 [INFO] mbb_data_build: metric_curves 2027: season complete -- 86012 rows
-2026-12-26 14:17:13 [INFO] mbb_data_build: ncaa_mbb_metric_curves: release seasons are contiguous and every parquet season has its .rds
+2026-12-27 14:17:03 [INFO] mbb_data_build: metric_curves 2027: season-level build starting (raw=None via disk)
+2026-12-27 14:17:06 [INFO] mbb_data_build: wrote ..\mbb\metric_curves\parquet\metric_curves_2027.parquet (308.6KB) + metric_curves_2027.rds (363.7KB), 86012 rows x 14 cols; manifest n/a (not manifested)
+2026-12-27 14:17:07 [INFO] mbb_data_build: metric_curves 2027: unchanged on ncaa_mbb_metric_curves -- skipped
+2026-12-27 14:17:07 [INFO] mbb_data_build: metric_curves 2027: done -- 86012 rows in 3.5s
+2026-12-27 14:17:07 [INFO] mbb_data_build: metric_curves 2027: season complete -- 86012 rows
+2026-12-27 14:17:08 [INFO] mbb_data_build: ncaa_mbb_metric_curves: release seasons are contiguous and every parquet season has its .rds
 ::endgroup::
-::group::mbb_data_build percentiles 2027
-2026-12-26 14:17:16 [INFO] mbb_data_build: percentiles 2027: season-level build starting (raw=None via disk)
-2026-12-26 14:17:16 [INFO] mbb_data_build: wrote ..\mbb\percentiles\parquet\percentiles_2027.parquet (20.0KB) + percentiles_2027.rds (9.5KB), 99 rows x 27 cols; manifest n/a (not manifested)
-2026-12-26 14:17:16 [INFO] mbb_data_build: percentiles 2027: unchanged on espn_mens_college_basketball_percentiles -- skipped
-2026-12-26 14:17:16 [INFO] mbb_data_build: percentiles 2027: done -- 99 rows in 0.7s
-2026-12-26 14:17:16 [INFO] mbb_data_build: percentiles 2027: season complete -- 99 rows
-2026-12-26 14:17:17 [INFO] mbb_data_build: espn_mens_college_basketball_percentiles: release seasons are contiguous and every parquet season has its .rds
-::endgroup::
+::notice ::mbb_data_build percentiles for season 2027 skipped: team_box was not rebuilt this run and percentiles reads its tree output
 season 2027 EXIT=1
 pushed: MBB Data Updated (Start: 2027 End: 2027) (attempt 1)
