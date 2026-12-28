@@ -39,8 +39,11 @@ docs = [
 # (#1777), so current-season ratings can move. No play-by-play module of this build changed.
 # re-pinned to 19048bf (#1842), which rates the Division I games of 2017 that have no ESPN team box (Eastern
 # Washington). The order step only gained maintain_order=True in its fallback sort since 43a48ae.
+# re-pinned to bb59fec (#2167) for the prior-blended pregame number (wp_enrich). It also brings December's play
+# rules (#2011, #2031, #2034, #2052, #2081): on 250 games of 2027 no row moved, and only is_transition, is_putback and
+# possession_start_type changed, on about 1% of plays.
 # Move the pin deliberately; a commit that changes the order needs a re-diff before it publishes.
-sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "beda69f59ba1a399b277b70cc9d8d40a30a5f8af" }
+sportsdataverse = { git = "https://github.com/sportsdataverse/sportsdataverse-py", rev = "bb59fecde39251f05a07d65f74e931e2aa3d38b4" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
