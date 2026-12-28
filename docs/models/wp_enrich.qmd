@@ -26,8 +26,8 @@ LG = "mbb"
 PBP_TAG = "espn_mens_college_basketball_pbp"
 DL = "https://github.com/sportsdataverse/sportsdataverse-data/releases/download"
 season = 2026
-# An era the booster never saw: the bundled in-game booster is fit on a single
-# season (2023) of game state; 2012 was played under the 35-second shot clock
+# An era the booster never saw: the bundled in-game booster is fit on
+# 2022, 2023 and 2025; 2012 was played under the 35-second shot clock
 # and the pre-2019 three-point line -- a different rule era, not just a
 # different season.
 HOLDOUT = 2012
@@ -65,7 +65,9 @@ def evaluate(pbp):
         "df": df, "final": final, "cal": cal,
         "brier": float(np.mean((p - y) ** 2)),
         "cal_mae": float((cal["pred"] - cal["obs"]).abs().mean()),
-        "base_brier": float(np.mean((final["home_won"].mean() - y) ** 2)),
+        # Play-weighted: `brier` scores every play, so the constant baseline has to be
+        # the base rate of the same plays, not the per-game home-win rate.
+        "base_brier": float(np.mean((y.mean() - y) ** 2)),
         "pre_brier": float(pre.select(((pl.col("pregame_home_prob") - pl.col("home_won")) ** 2).mean()).item()),
     }
 
@@ -74,19 +76,7 @@ pbp = fetch_pbp(season)
 ev = evaluate(pbp)
 df, final, cal, brier, cal_mae = ev["df"], ev["final"], ev["cal"], ev["brier"], ev["cal_mae"]
 
-hold_raw = fetch_pbp(HOLDOUT)
-if "home_win_prob" in hold_raw.columns:
-    hold_src = "from the published release columns"
-    hold_pbp = hold_raw
-else:
-    # The release asset currently lacks the WP columns (the 2026-08 strip
-    # incident, see Provenance). Apply the same bundled booster here so the
-    # unseen era is still evaluated on the shipped plays.
-    from sportsdataverse.mbb import build_mbb_season_wp
-    hold_src = "computed at render time -- the release asset lacks the WP columns"
-    hold_pbp = build_mbb_season_wp(HOLDOUT)
-del hold_raw
-hv = evaluate(hold_pbp)
+hv = evaluate(fetch_pbp(HOLDOUT))
 
 
 def gt_show(g):
@@ -100,19 +90,22 @@ in sdv-py) is applied **in place** to every published season of
 preserved. The published pbp itself is how the model reaches consumers —
 there is no separate WP asset to fall out of sync with the plays.
 
-The model is an XGBoost classifier over game state — score margin, seconds
-left (and its square root), the pregame logit, and possession — fit on a
-single season (2023). Operationally the enrichment **is** the pbp publisher:
+The model is an XGBoost classifier over game state: score margin, the square
+root of the time left, margin per root second, the pregame logit and possession.
+It is fit on the 2022, 2023 and 2025 seasons; 2024 and 2026 were held out.
+Operationally the enrichment **is** the pbp publisher:
 `scripts/daily_mbb_data_processor.sh` builds the plain season pbp into the
 tree and never uploads it; stage `mbb_model_03_wp_enrich` reads the tree
-pbp/schedules/team_box, appends the two columns and publishes
+pbp/schedules/team_box, appends the columns and publishes
 parquet+csv+rds; and `mbb_data_build.publish` refuses any pbp parquet
-without finite WP columns, asserted on the file about to upload. That design
-closes a recorded incident: the old publish-plain-then-re-enrich order
-stripped the columns off the release on every nightly, and the 2026-08-26
-whole-history republish stripped 2003–2023 outright (2024–2026 were
-re-enriched by the in-season nightly). Until those seasons are republished,
-this document computes the holdout era's probabilities itself and says so.
+without finite WP columns, asserted on the file about to upload.
+
+The pregame number is sportsdataverse-py's prior-blended projection, the one
+the Game on Paper game page prints. Each team is rated on the season's games
+before that day, with last season's rating, pulled toward the average, blended
+in as if it were four extra games, so an early game between a strong and a
+weak team is no longer rated on a handful of results. ESPN's 2003 file has only
+18 games, too few to rate, and gives them all the same home-court number.
 
 This document is the model's **out-of-band evaluation**: it downloads a full
 published season at render time and holds the in-game probabilities against
@@ -150,7 +143,7 @@ strongest in sports and both numbers reflect it.
 gt_show(
     GT(pl.DataFrame({
         "metric": ["Brier score (all plays)", "20-bin calibration MAE",
-                   "baseline Brier (constant home-win rate)"],
+                   "baseline Brier (constant = play-weighted home-win rate)"],
         "value": [brier, cal_mae, ev["base_brier"]],
     }).to_pandas())
     .tab_header(title=f"Out-of-band calibration — {season} published season")
@@ -218,7 +211,7 @@ gt_show(
 ```
 
 The reliability diagram hugging the diagonal, the per-period Brier falling
-monotonically, and the in-game model beating its own pregame prior are the
+through regulation, and the in-game model beating its own pregame prior are the
 three signatures of a healthy applied WP surface. The volatile-game trace is
 the demonstration consumers care about: the column tells the story of a
 comeback without any narrative input.
@@ -228,10 +221,10 @@ comeback without any narrative input.
 ```{python}
 display(Markdown(
     f"Holdout season **{HOLDOUT}** — {hv['df'].height:,} plays in "
-    f"{hv['df']['game_id'].n_unique():,} games; probabilities {hold_src}."
+    f"{hv['df']['game_id'].n_unique():,} games, from the published release columns."
 ))
 eras = pl.DataFrame({
-    "era": [f"{season} (in-era)", f"{HOLDOUT} (unseen: 35-second shot clock, old three-point line)"],
+    "era": [f"{season} (in-era, held out)", f"{HOLDOUT} (unseen: 35-second shot clock, old three-point line)"],
     "plays": [df.height, hv["df"].height],
     "brier": [brier, hv["brier"]],
     "baseline_brier": [ev["base_brier"], hv["base_brier"]],
@@ -269,31 +262,37 @@ The booster sees only game state, so what an unseen era tests is whether
 "down 6 with 4:00 left" meant the same thing under a 35-second clock. The
 table bounds that explicitly: the skill-versus-baseline and calibration MAE
 of the old era sit next to the in-era numbers rather than being assumed
-equal. The pregame prior also moves across eras — it is an as-of team-rating
-model over that season's own results — so the holdout tests the whole
+equal. The pregame number also moves across eras: it rates teams on that
+season's own results and the season before. So the holdout tests the whole
 applied surface, not just the tree.
 
 ## Provenance & reproducibility
 
-- **Model:** XGBoost in-game WP over game state (score margin, seconds left,
-  its square root, pregame logit, possession), fit on the 2023 season,
-  bundled and oracle-gated in sdv-py (`mbb/models/mbb_in_game_wp.ubj`).
+- **Model:** XGBoost in-game WP over game state (score margin, root seconds
+  left, margin per root second, pregame logit, possession), fit on 2022, 2023
+  and 2025, bundled and oracle-gated in sdv-py
+  (`mbb/models/mbb_in_game_wp.ubj`; its card is beside it).
 - **Applied to:** every published season of
   `espn_mens_college_basketball_pbp`, in place, columns
-  `home_win_prob` + `pregame_home_prob`, by the enrichment stage — the pbp
-  asset's only publisher. `mbb_data_build.publish.assert_wp_enriched`
-  refuses any pbp parquet missing the columns or below a 0.999 finite-rate
+  `home_win_prob`, `pregame_home_prob` and `wp_pace_prior`, by the enrichment
+  stage — the pbp asset's only publisher. `mbb_data_build.publish.assert_wp_enriched`
+  refuses any pbp parquet missing either probability column or below a 0.999
+  finite-rate
   floor (observed 1.0 on 2024–2026), asserted on the file about to upload.
 - **Pipeline:** `scripts/mbb_models.sh 03` → stage
   `python/mbb_model_03_wp_enrich.py -s <season> -e <season> --base ../mbb`,
   wired at the end of `scripts/daily_mbb_data_processor.sh` (after
   schedules + team_box exist in the tree). Single home: `models/manifest.yaml`.
-- **Release state (2026-09-01):** 2024–2026 carry the columns; 2003–2023 lost
-  them to the 2026-08-26 whole-history republish and need one
-  `mbb_model_03_wp_enrich -s 2003 -e 2023` republish. This document falls
-  back to computing the holdout era itself while that is outstanding.
+- **Release state (2026-12-28):** 2006–2027 were rescored with the prior-blended
+  pregame number and republished; nothing but the three columns above changed.
+  Over those 98,831 games the pregame Brier went from 0.1858 to 0.1708 and the
+  in-game log loss, averaged by game, from 0.3661 to 0.3568, better in every
+  season (a rehearsal the published files match exactly). Files downloaded
+  earlier carry the older weekly number.
+- **Rescoring:** `.github/workflows/pbp_rescore.yml` scores published seasons
+  again from the release itself, and stops if any other column would change.
 - **This document** evaluates two published seasons downloaded at render
-  time (~90 MB + ~50 MB) — the exact frames consumers read.
+  time (~100 MB + ~32 MB) — the exact frames consumers read.
 - **Rebuild:** `scripts/render_model_docs.sh` (Quarto → GFM;
   `uv sync --group docs`).
 
@@ -301,12 +300,6 @@ applied surface, not just the tree.
 
 - **Possession-state features** — foul counts, bonus state, and timeout
   inventory are absent from the WP inputs.
-- **Resolved (2026-09-01, PR #25):** the nightly publish no longer strips
-  the WP columns — the enrichment stage is the pbp asset's only publisher
-  and the publish path refuses an un-enriched pbp parquet, so no publish
-  window exists in which a season lacks WP. The 2003–2023 seasons stripped
-  by the 2026-08-26 history republish still need the one-off republish
-  listed above.
 - **Resolved (2026-09-01, PR #25):** season-holdout curve — the
   unseen-era section above renders the same calibration for a season the
   booster never saw and reports the era-transfer error as a number.

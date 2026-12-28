@@ -258,7 +258,8 @@ def test_from_release_refuses_a_change_outside_the_wp_columns(tmp_path, monkeypa
     clock = lambda p, s, t: _compile(p, s, t).with_columns(pl.col("away_score") + 1)  # noqa: E731
     extra = lambda p, s, t: _compile(p, s, t).with_columns(new=pl.lit(1))  # noqa: E731
     order = lambda p, s, t: _compile(p, s, t).reverse()  # noqa: E731
-    for compile_ in (clock, extra, order):
+    dtype = lambda p, s, t: _compile(p, s, t).with_columns(pl.col("away_score").cast(pl.Int16))  # noqa: E731
+    for compile_ in (clock, extra, order, dtype):
         assert not wp_enrich.enrich_and_publish(
             2025, base=tmp_path, compile=compile_, from_release=True
         )
@@ -274,16 +275,6 @@ def test_from_release_fails_a_season_that_was_never_published(tmp_path, monkeypa
             2025, base=tmp_path, compile=_compile, from_release=True
         )
     assert calls == []
-
-
-def test_from_release_keeps_the_parquet_it_replaces(tmp_path, monkeypatch):
-    _stub_gh(monkeypatch)
-    _published(monkeypatch, _release())
-    monkeypatch.setenv(wp_enrich.KEEP_ENV, str(tmp_path / "replaced"))
-    assert wp_enrich.enrich_and_publish(2025, base=tmp_path, compile=_compile, from_release=True)
-    kept = list((tmp_path / "replaced").iterdir())
-    assert [f.name for f in kept] == ["play_by_play_2025.parquet"]  # not the schedule or the box
-    assert pl.read_parquet(kept[0]).equals(_release()["pbp"])
 
 
 def test_a_csv_over_the_asset_limit_goes_up_gzipped_and_the_parquet_last(tmp_path, monkeypatch):

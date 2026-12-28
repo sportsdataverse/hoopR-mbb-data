@@ -3,7 +3,7 @@
 The pbp release asset has exactly one writer: this step. The build stage
 (``mbb_data_build --dataset pbp``) writes the plain season parquet into the
 tree and does NOT publish it; this step reads that parquet back, appends the
-two WP columns, rewrites parquet/csv/rds together and uploads. ``publish.py``
+WP columns, rewrites parquet/csv/rds together and uploads. ``publish.py``
 refuses a pbp parquet without the WP columns, so no code path can ship an
 un-enriched asset.
 
@@ -42,8 +42,6 @@ release that looks fresh.
 from __future__ import annotations
 
 import hashlib
-import os
-import shutil
 import tempfile
 from pathlib import Path
 from typing import Callable
@@ -60,9 +58,6 @@ WP_COLS = publish.WP_COLS
 
 # What a rescore of a published season may change (``--from-release``).
 RESCORED_COLS = (*WP_COLS, "wp_pace_prior")
-
-# Folder that gets a copy of each published play-by-play parquet a rescore reads.
-KEEP_ENV = "WP_KEEP_REPLACED"
 
 # The identity of a play in the published pbp. A compile that drops one event and
 # duplicates another keeps the row count, the schema and the dtypes -- every check
@@ -88,12 +83,6 @@ def _release_frame(dataset: str, season: int) -> pl.DataFrame:
         with open(got, "rb") as fh:
             sha = hashlib.file_digest(fh, "sha256").hexdigest()
         log.info("wp %s: read %s from the release (sha256 %s)", season, name, sha)
-        keep = os.environ.get(KEEP_ENV)
-        if keep and dataset == "pbp":
-            # About to be replaced. gh deletes the old asset before it uploads the new one, so an
-            # upload that breaks off leaves none: put this copy back, then run the season again.
-            Path(keep).mkdir(parents=True, exist_ok=True)
-            shutil.copy2(got, Path(keep) / name)
         return pl.read_parquet(got)
 
 
@@ -230,7 +219,7 @@ def enrich_and_publish(
 
     if from_release:
         kept = [c for c in pbp.columns if c not in RESCORED_COLS]
-        moved = [c for c in kept if not frame[c].equals(pbp[c])]
+        moved = [c for c in kept if frame.schema[c] != pbp.schema[c] or not frame[c].equals(pbp[c])]
         moved += [c for c in frame.columns if c not in pbp.columns and c not in RESCORED_COLS]
         if moved:
             log.error(
