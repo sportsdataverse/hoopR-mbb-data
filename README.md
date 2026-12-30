@@ -198,7 +198,7 @@ pbp = load_mbb_pbp(seasons=[2027])
 |---|---|
 | `SDV_PUBLISH_DERIVED=1 bash scripts/daily_mbb_data_processor.sh -s 2027 -e 2027` | Builds every daily dataset for the season range, **publishes the releases** and commits and pushes the files |
 | `bash scripts/daily_mbb_data_processor.sh -s 2027 -e 2027 -l derived` | Builds, **publishes** and commits only the rolling windows, shooting curves and percentiles |
-| `uv run python -m mbb_data_build --dataset pbp -s 2027 -e 2027 --base ../mbb --raw-root <raw>` (from `python/`) | Builds one dataset locally. It uploads only with `--publish`; `--dry-run` prints what would be uploaded |
+| `uv run python -m mbb_data_build --dataset officials -s 2027 -e 2027 --base ../mbb --raw-root <raw>` (from `python/`) | Builds one dataset locally. It uploads only with `--publish`; `--dry-run` prints what would be uploaded |
 | `MBB_MODELS_ARGS="--seasons 2027 --dry-run" bash scripts/mbb_models.sh 01` | Builds the team ratings and prints the upload plan. Without `--dry-run` it publishes. Stages 02 (player value) and 04 (adjustment ledger) take the same options |
 | `SDV_PY_DIR=<sportsdataverse-py> bash ops/output_parity.sh -d player_box -s 2026` | Builds one season with both R and Python in temporary folders and compares the values. It never publishes |
 
@@ -213,10 +213,11 @@ Past seasons have their own jobs, started by hand from the Actions tab. All thre
 - **`<raw>`** is a checkout of `hoopR-mbb-raw` or `https://raw.githubusercontent.com/sportsdataverse/hoopR-mbb-raw/main`.
 - **Without `SDV_PUBLISH_DERIVED=1`** the processor skips the rolling windows, shooting curves and percentiles. The scheduled run sets it.
 - **Reprocess or recreate:** the processor rebuilds a season from the stored JSON in `hoopR-mbb-raw`. To fetch a game again, run the scraper there. Only the crosswalks read live sites (ESPN, Fox Sports and Yahoo Sports); Bart Torvik's team lists and schedules are committed under `torvik/`, because that site refuses cloud servers.
+- **`pbp` takes two steps:** `--dataset pbp` builds the plays, then `uv run python -m mbb_model_03_wp_enrich -s 2027 -e 2027 --base ../mbb` adds win probability and publishes (`--dry-run` doesn't publish). It reads the season's `schedules` and `team_box` too. `pbp` with `--publish` is refused without those columns.
 - **`team_box` and `player_box` need the season's play-by-play first:** build `pbp` before them.
 - **Python builds the data.** `-l R` runs the older R stages as a fallback.
 - **An R stage publishes when it runs**, with no dry-run option. To look at one's output safely, run it behind `ops/_r_no_publish.R` in an empty folder; [CLAUDE.md](CLAUDE.md) has the steps.
-- **A publish is refused when a rebuilt file lost data**, for example rows, columns or finished games. If the loss is intended, set `SDV_SKIP_PUBLISH_GUARD=1`.
+- **A dataset publish is refused when the rebuilt file lost more than a small share of its data**, for example over 1% of its rows, a column or finished games. If the loss is intended, set `SDV_SKIP_PUBLISH_GUARD=1`. The ratings, player value and adjustment ledger have checks of their own and are not compared with the published file.
 - **The ratings run on their own schedule**, daily at 13:00 UTC from November through April (`mbb_models_cron.yml`).
 
 ## **Repository layout**
@@ -425,9 +426,9 @@ the draft, which only the NBA has. Never renumber a stage to close a hole.
   ```
 
 - **Secrets (names only):** `SDV_GH_TOKEN` uploads to `sportsdataverse-data`; the built-in `GITHUB_TOKEN` commits to this repository.
-- **The dataset inventory above is generated** by `python -m mbb_data_build.docs` (run it from `python/`). Don't edit it by hand.
+- **The dataset inventory above is generated** by `uv run python -m mbb_data_build.docs` (run it from `python/`). Don't edit it by hand.
 - **Two jobs run on a server, not in a workflow:** `scripts/cron_kp_fill.sh` adds KenPom ids to the crosswalks and `scripts/cron_alt_fill.sh` adds Fox and Yahoo ids. `-n` is a dry run of either; without it they commit and publish.
-- **`scripts/render_model_docs.sh`** renders the model reports in `docs/models/` (it needs Quarto and `uv sync --group docs`).
+- **`scripts/render_model_docs.sh`** renders the model reports in `docs/models/` (it needs Quarto and `uv sync --group docs`, and it is written for Windows: it sets `QUARTO_PYTHON` to `.venv/Scripts/python.exe`).
 - Contributions are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) has the commit and pull request rules; run the checks above instead of its R package steps.
 
 ## **The SportsDataverse**
