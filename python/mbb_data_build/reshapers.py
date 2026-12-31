@@ -816,7 +816,11 @@ def schedule_crosswalk_builder(season: int, *, raw_root: Path, base: Path) -> pl
     xwalk = fill_bart_winner(xwalk, season, base)  # games finished since the Torvik snapshot
     df = add_kp_game_id(xwalk, season, base)
     df = carry_forward(df, "schedule_crosswalk", season, base)  # alt_fill's Fox / Yahoo ids
-    return add_ncaa_contest_id(df, season)  # stats.ncaa.org contest ids (2010+)
+    path = Path(base) / "schedules" / "parquet" / f"mbb_schedule_{season}.parquet"
+    if not path.exists():
+        log.warning("No ESPN schedule for %s, score reconciliation unavailable", season)
+        return add_ncaa_contest_id(df, season)
+    return add_ncaa_contest_id(df, season, espn=pl.read_parquet(path))
 
 
 def _tree_season(

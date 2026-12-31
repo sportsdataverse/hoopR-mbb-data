@@ -63,6 +63,101 @@ def _non_null(df: pl.DataFrame) -> dict[str, int]:
     return df.select(pl.all().is_not_null().sum()).row(0, named=True)
 
 
+def reconcile_fox_history(frame: pl.DataFrame, season: int) -> pl.DataFrame:
+    """Apply reviewed Fox game-roster evidence on exact season, team and athlete.
+
+    A live roster queried for a past season can match a different person.
+    Each historical correction records the independently matched owner of
+    the displaced ID. A third ID needs review rather than replacement.
+    """
+    if not {"espn_full_name", "fox_athlete_id", "fox_player"} <= set(frame.columns):
+        return frame
+    keys = ["espn_team_id", "espn_athlete_id", "espn_full_name"]
+    evidence = pl.read_csv(
+        Path(__file__).parent / "data/fox_identity_history.csv", infer_schema_length=0
+    ).filter(pl.col("season") == str(season))
+    if evidence.is_empty():
+        return frame
+    links = evidence.select(
+        *keys, "wrong_id", "position_group", pl.col("fox_athlete_id").alias("_correct")
+    ).cast({k: frame.schema[k] for k in keys})
+    joined = frame.join(links, on=keys, how="left", maintain_order="left", validate="m:1")
+    fox = pl.col("fox_athlete_id")
+    fix = pl.col("_correct").is_not_null() & (
+        fox.is_null() | (fox == pl.col("wrong_id")) | (fox == pl.col("_correct"))
+    )
+    fields = {
+        "fox_athlete_id": pl.col("_correct"),
+        "fox_player": pl.col("espn_full_name"),
+        "fox_position_group": pl.col("position_group"),
+        "match_method": pl.lit("exact_name"),
+        "match_confidence": pl.lit(1.0),
+    }
+    return joined.with_columns(
+        pl.when(fix).then(value).otherwise(pl.col(c)).cast(frame.schema[c]).alias(c)
+        for c, value in fields.items()
+        if c in frame.columns
+    ).select(frame.columns)
+
+
+def _contested(dataset: str, col: str) -> pl.Expr:
+    """An ID used for different teams, or for distinct ESPN games."""
+    owner = "espn_team_id" if dataset == "player_crosswalk" else "espn_game_id"
+    return pl.col(col).is_not_null() & (pl.col(owner).drop_nulls().n_unique().over(col) > 1)
+
+
+def _repair(dataset: str, current: pl.DataFrame, evidence: pl.DataFrame) -> pl.DataFrame:
+    """Reassign a duplicated ID only when its other owner is confirmed.
+
+    Evidence comes from game/team matches or a previously reconciled season.
+    Same-team ESPN aliases and trades are not by themselves proof of an error.
+    """
+    out = current
+    for columns in _legs(dataset).values():
+        cols = [c for c in columns if c in current.columns and c in evidence.columns]
+        if not cols:
+            continue
+        col = cols[0]
+        keys = KEYS[dataset]
+        lookup = (
+            evidence.select(*keys, *[pl.col(c).alias(f"_verified_{c}") for c in cols])
+            .drop_nulls(keys)
+            .unique(keys, keep="none")
+        )
+        joined = out.join(lookup, on=keys, how="left", maintain_order="left")
+        proposal = pl.col(f"_verified_{col}")
+        owner_ok = (proposal == pl.col(col)).fill_null(False).any().over(col)
+        if dataset == "schedule_crosswalk":
+            # A non-D-I opponent may be missing from the provider team map.
+            # A unique game match on both teams and date can split a pair
+            # when the other row retains the original ID.
+            owner_ok = owner_ok | ((pl.len().over(col) == 2) & (proposal.count().over(col) == 1))
+        repair = (
+            _contested(dataset, col)
+            & owner_ok
+            & proposal.is_not_null()
+            & proposal.is_unique()
+            & ~proposal.is_in(out[col].drop_nulls().implode())
+        )
+        if dataset == "player_crosswalk":
+            # Only exact names can override a populated field.
+            def norm(expr):
+                return expr.str.to_lowercase().str.replace_all(r"[^a-z0-9]", "")
+
+            if len(cols) < 2 or "espn_full_name" not in current.columns:
+                continue
+            repair = repair & (
+                norm(pl.col("espn_full_name")) == norm(pl.col(f"_verified_{cols[1]}"))
+            )
+        out = joined.with_columns(
+            pl.when(repair).then(pl.col(f"_verified_{c}")).otherwise(pl.col(c)).alias(c)
+            for c in cols
+        ).select(current.columns)
+        if set(current[col].drop_nulls()) - set(out[col].drop_nulls()):
+            raise RuntimeError(f"{dataset}: lost {col} while reconciling")
+    return out
+
+
 def fill_frame(
     dataset: str,
     season: int,
@@ -84,7 +179,28 @@ def fill_frame(
     if extra:
         log.info("%s %s: not in the schema, filled then dropped: %s", dataset, season, extra)
     padded = current.with_columns(pl.lit(None, dtype=pl.Utf8).alias(c) for c in extra)
-    out = fn(LEAGUE, season, padded, schedule, rosters, root).select(current.columns)
+    # Probe disputed IDs through the same archived game matcher as missing IDs.
+    probe = padded.with_columns(
+        pl.when(_contested(dataset, cols[0])).then(None).otherwise(pl.col(cols[0])).alias(cols[0])
+        for cols in _legs(dataset).values()
+    )
+    matched = fn(LEAGUE, season, probe, schedule, rosters, root).select(current.columns)
+    if not current.select(KEYS[dataset]).equals(matched.select(KEYS[dataset])):
+        raise RuntimeError(f"{dataset} {season}: archive fill changed ESPN keys")
+    # Keep old assignments until both sides of a collision have evidence.
+    restored = matched.with_columns(
+        pl.when(current[cols[0]].is_not_null() & probe[cols[0]].is_null())
+        .then(current[c])
+        .otherwise(pl.col(c))
+        .alias(c)
+        for cols in _legs(dataset).values()
+        if cols[0] in current.columns
+        for c in cols
+        if c in current.columns
+    )
+    out = _repair(dataset, restored, matched)
+    if dataset == "player_crosswalk":
+        out = reconcile_fox_history(out, season)
     before, after = _non_null(current), _non_null(out)
     lost = {c: (before[c], after[c]) for c in before if after[c] < before[c]}
     if out.schema != current.schema or out.height != current.height or lost:
@@ -147,6 +263,8 @@ def carry_forward(df: pl.DataFrame, dataset: str, season: int, base: str | Path)
     that provider's columns (id + name) from the committed file on the stable keys, so a
     carried id never pairs with a fresh name. Columns, dtypes and row order are unchanged.
     """
+    if dataset == "player_crosswalk":
+        df = reconcile_fox_history(df, season)
     path = _tree(dataset, season, Path(base))
     if df.height == 0 or not path.exists():
         return df
@@ -183,7 +301,7 @@ def carry_forward(df: pl.DataFrame, dataset: str, season: int, base: str | Path)
             out[cols[0]].is_not_null().sum() - df[cols[0]].is_not_null().sum(),
         )
     assert out.height == df.height, f"{dataset} carry-forward changed the row count"
-    return out
+    return _repair(dataset, out, prev)
 
 
 def main(argv: list[str] | None = None) -> int:
