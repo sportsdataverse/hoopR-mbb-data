@@ -5,6 +5,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
+from mbb_data_build.publish import _gh as _gh_runner
 from sportsdataverse.release import upload_release_sidecars
 
 GH_TIMEOUT_SECONDS = 300
@@ -46,10 +47,6 @@ PKG_FUNCTION: dict[str, str] = {
     "mbb_team_adjustment_ledger": "sportsdataverse.mbb.load_mbb_team_adjustment_ledger()",
 }
 _PRODUCER = "python/mbb_model_publish/artifacts.py"
-
-
-def _gh_runner(args: list) -> None:
-    subprocess.run(["gh", *args], check=True, timeout=GH_TIMEOUT_SECONDS)
 
 
 def _gh_release_exists(tag: str, repo: str) -> bool:
